@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage.jsx';
 import DriftGamePage from './pages/DriftGamePage.jsx';
 import PlayerStatsPage from './pages/PlayerStatsPage.jsx';
 import QuickMatchPage from './pages/QuickMatchPage.jsx';
+import MatrixPage from './pages/MatrixPage.jsx';
 import './styles.css';
 
 // Gameplay and stats use the logged-in player held by CurrentPlayerProvider.
@@ -23,6 +24,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               path="/games/quick-match"
               element={
                 <RequireLogin>{(playerId) => <QuickMatchPage playerId={playerId} />}</RequireLogin>
+              }
+            />
+            <Route
+              path="/games/matrix/*"
+              element={
+                <RequireLogin>{(playerId) => <MatrixPage playerId={playerId} />}</RequireLogin>
               }
             />
             <Route

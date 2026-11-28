@@ -16,7 +16,7 @@ INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (4, 'cognitive_flexibility', 'Switching between rules or tasks quickly and accurately.');
 
 INSERT INTO game (game_id, domain_id, name, instructions) VALUES
-    (1, 1, 'Sequence Recall', 'Watch the tiles light up, then tap them back in the same order.'),
+    (1, 1, 'Matrix',          'Watch the tiles light up, then tap them back in the same order. Each round adds one tile to the pattern, until a wrong tile or running out of time.'),
     (2, 2, 'Odd One Out',     'Tap the single shape that differs from the rest before time runs out.'),
     (3, 3, 'Quick Match',     'Remember the first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
     (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.');
@@ -43,7 +43,7 @@ INSERT INTO level (level_id, game_id, level_number) VALUES
     (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10);
 
 INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
-    -- Sequence Recall: longer sequences, no errors allowed
+    -- Matrix: the pattern lengths where each level is passed (the game itself is endless)
     (1, 1, 3),  (1, 2, 10000), (1, 4, 0),
     (2, 1, 5),  (2, 2, 10000), (2, 4, 0),
     (3, 1, 7),  (3, 2,  8000), (3, 4, 0),
@@ -92,7 +92,7 @@ INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, ex
     (3, 7.0, 0, 1, TRUE);
 
 -- Gameplay covers the implemented games only: Quick Match (3) and Drift (4).
--- Sequence Recall and Odd One Out stay in the catalog but have no plays yet.
+-- Matrix and Odd One Out stay in the catalog but have no plays yet.
 INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VALUES
     (1, 1, 3, '2026-11-01 09:01:00', '2026-11-01 09:06:00'),
     (2, 1, 4, '2026-11-01 09:07:00', '2026-11-01 09:12:00'),
