@@ -272,9 +272,7 @@ export default function FlexibilityPage({ playerId }) {
     </section>
   );
 }
-```[cite: 10]
 
-#### Clean `src/games/flexibility/logic.test.js`:
 ```js
 import { describe, expect, it } from '@jest/globals';
 import { judgeResponse, makeAttempt, makeTrials, prepareLevels, readRules } from './logic.js';
