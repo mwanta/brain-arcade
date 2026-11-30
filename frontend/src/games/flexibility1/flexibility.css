@@ -1,0 +1,50 @@
+/* Layout, panels and buttons come from quickMatch.css (qm-*); this file only adds the rule
+   label, the word and the answer buttons. */
+.fx-rule {
+  margin: 0 0 1.25rem;
+  padding: 0.35rem 1rem;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--surface);
+}
+/* The two rules differ in shape as well as wording: the INK label has a solid underline,
+   the WORD label a dashed one. */
+.fx-rule-ink {
+  border-bottom-style: solid;
+}
+.fx-rule-word {
+  border-bottom-style: dashed;
+}
+.fx-word {
+  font-size: clamp(1.8rem, 6vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+.fx-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.fx-answers button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 56px;
+  font-weight: 600;
+  touch-action: manipulation;
+}
+.fx-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex: none;
+}
+@media (max-width: 480px) {
+  .fx-answers {
+    gap: 0.5rem;
+  }
+}
