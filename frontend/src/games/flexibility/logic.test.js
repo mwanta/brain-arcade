@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { judgeResponse, makeAttempt, makeTrials, prepareLevels, readRules } from './logic.js';
 
+
 const level = {
   level_id: 27,
   game_id: 5,
