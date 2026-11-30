@@ -395,4 +395,3 @@ describe('Flexibility trials and scoring', () => {
     expect(makeAttempt(level, Array(12).fill(ok), startedAt, true).passed).toBe(false);
   });
 });
-```[cite: 14]
