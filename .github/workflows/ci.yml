@@ -84,6 +84,24 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" < database/quick_match_catalog.sql
           mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" < database/quick_match_catalog.sql
+      - name: Verify Missing Piece catalog script matches seed.sql and is repeatable
+        run: |
+          db() { mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" "$@"; }
+          snapshot() { db -N brain_arcade -e "
+            SELECT d.name, d.description, g.instructions FROM game g JOIN cognitive_domain d USING (domain_id)
+            WHERE g.name = 'Missing Piece';
+            SELECT l.level_number, st.name, st.unit, st.description, ls.setting_value
+            FROM game g JOIN level l USING (game_id) JOIN level_setting ls USING (level_id)
+            JOIN setting_type st USING (setting_type_id)
+            WHERE g.name = 'Missing Piece' ORDER BY l.level_number, st.name;"; }
+          snapshot > "$RUNNER_TEMP/seed.tsv"
+          test "$(wc -l < "$RUNNER_TEMP/seed.tsv")" -gt 1                 # seed.sql has the game
+          db < database/missing_piece_catalog.sql; db < database/missing_piece_catalog.sql
+          snapshot | diff "$RUNNER_TEMP/seed.tsv" -                       # seeded DB: no change
+          db < database/schema.sql; db < database/quick_match_catalog.sql  # no Missing Piece, older trial_count
+          db < database/missing_piece_catalog.sql; db < database/missing_piece_catalog.sql
+          snapshot | diff "$RUNNER_TEMP/seed.tsv" -                       # insert path: same catalog
+          db < database/schema.sql; db < database/seed.sql                 # back to seed for the tests
       - run: python -m pytest -v
 
   frontend:

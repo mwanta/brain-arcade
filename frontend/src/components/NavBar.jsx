@@ -17,6 +17,7 @@ export default function NavBar() {
         <nav aria-label="Main navigation">
           <NavLink to="/drift">Drift</NavLink>
           <NavLink to="/games/quick-match">Quick Match</NavLink>
+          <NavLink to="/missing-piece">Missing Piece</NavLink>
           <NavLink to="/stats">Stats</NavLink>
         </nav>
       )}

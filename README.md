@@ -4,7 +4,8 @@ MySQL + Flask (Python) + React (Vite). Database design: [SCHEMA.md](SCHEMA.md).
 
 ```
 scripts/       db_rebuild.sh, db_backup.sh
-backend/database/  schema.sql, seed.sql, backups/ (mysqldump output)
+backend/database/  schema.sql, seed.sql, demo_queries.sql (analysis queries), backups/ (mysqldump output),
+                   quick_match_catalog.sql and missing_piece_catalog.sql (catalog updates for existing databases)
 backend/internal/
   server.py        app factory: wires Database -> Repository -> handlers -> routes
   models/          dataclasses that cross the API boundary (request parsing/validation, response JSON)
@@ -21,6 +22,8 @@ frontend/src/
   components/      one component per file
   pages/           compose components into pages
   games/drift/     Drift's game logic, tutorial and tests
+  games/quick-match/    Quick Match's game logic and tests
+  games/missing-piece/  Missing Piece's puzzle engine, game state, UI and tests
 ```
 
 ## Setup
@@ -46,6 +49,8 @@ frontend/src/
 5. **Formatting:** `make format` fixes formatting (ruff for Python, Prettier for the frontend). `make format-check` only reports, and CI runs it.
 
 ## Games
+
+The playable games are Quick Match (processing speed), Drift (cognitive flexibility) and Missing Piece (logical reasoning). Sequence Recall and Odd One Out are in the catalog only.
 
 **Drift** (`frontend/src/games/drift/`, page in `frontend/src/pages/DriftGamePage.jsx`) is mounted at `/drift/*` and needs login.
 
@@ -110,6 +115,68 @@ eligible for the existing stats. Navigating away or closing the page sends a bes
 session close, matching the site's session lifecycle. The play stays unfinished and the
 stats exclude it. If closing fails, the backend's stale-session cleanup handles it later.
 The username-only login continues to be held in memory.
+
+## Missing Piece (logical reasoning)
+
+**Missing Piece** (`frontend/src/games/missing-piece/`, page in `frontend/src/pages/MissingPiecePage.jsx`)
+is mounted at `/missing-piece/*` and needs login. Choose **Missing Piece** in the navigation.
+
+- `/missing-piece` is the tutorial, with the optional check-in, the player's best score, **Start game** and **Practice**.
+- `/missing-piece/play` is the scored run. Other paths go back to `/missing-piece`.
+- `/missing-piece/practice` is untimed and saves nothing; the player can switch levels freely.
+
+Each puzzle is a 3x3 grid of figures with the bottom-right piece missing. Every row follows the
+same hidden rules, one per feature that changes (shape, count, size, shade or direction): a
+progression (the same step along every row), a distribution of three (each row uses the same three
+values in a different order), or arithmetic on the count (the third cell is the first two added or
+subtracted). The player picks the missing piece from 4 or 8 choices with keys 1-8, a click or a tap.
+The choices vary in two or three features, each split evenly across them, so the answer can't be
+found from the choices alone. Inspired by Raven's Progressive Matrices and the matrix reasoning task
+in Lumos Labs' NeuroCognitive Performance Test (NCPT); the figures, rules and puzzle generator are
+the game's own.
+
+The seed catalog has 10 levels of 3 puzzles each, with one error allowed per level. Levels 1-2 have
+one rule and 4 choices; from level 3 there are 8 choices, and rules are added up to 4 per puzzle.
+Distribution of three first appears on level 2 and arithmetic on level 5. The time per puzzle grows
+from 20 s to 45 s; the intro tells the player that the time limit is part of the test. Passing a
+level unlocks the next one, and a failed level ends the run. Points, streaks and the "new personal
+best" message are shown during play only; they are not stored.
+
+| Setting | Unit | Meaning |
+|---|---|---|
+| `time_limit` | ms | time allowed per puzzle; running out counts as an error |
+| `max_errors` | errors | wrong answers and timeouts allowed while still passing the level |
+| `trial_count` | trials | puzzles per level |
+| `rule_count` | rules | hidden rules per puzzle, one per changing feature (1-4) |
+| `rule_kinds` | kinds | 1 progression only, 2 adds distribution of three, 3 adds arithmetic |
+| `option_count` | options | answer choices, 4 or 8 |
+
+The values live in one level table that appears in both `seed.sql` and
+`backend/database/missing_piece_catalog.sql`, between the `BEGIN`/`END Missing Piece level table`
+comments. To tune the game, edit both copies; they must stay identical, and CI checks that the two
+files give the same catalog.
+
+Plays are saved the same way as Drift's: one backend session per sitting (the optional check-in is
+saved with a newly opened session), one game play per run, and one level attempt per level played.
+Quitting leaves the play unfinished, so the stats exclude it. The database score is the highest level
+passed. Each attempt stores:
+
+- `duration_ms`: the sum of the answer times for the level's puzzles; a timeout counts as the full `time_limit`.
+- `error_count`: wrong answers plus timeouts. A level ends early once `error_count` exceeds `max_errors`.
+- `passed`: every puzzle was answered with `error_count` at most `max_errors`.
+- `started_at`: the UTC timestamp (with milliseconds) when the level's first puzzle could be answered.
+
+The stats page's level table divides `duration_ms` by `trial_count` to show the average time per puzzle.
+
+Existing databases can load `backend/database/missing_piece_catalog.sql` through the MySQL client to
+add the `logical_reasoning` domain, the game, its setting types and its 10 levels without rebuilding
+the database. It also gives the shared `time_limit`, `max_errors` and `trial_count` setting types
+their game-neutral descriptions. The script resolves IDs by name, so they can differ from
+`seed.sql`; it creates no tables, and it can be run again safely. New databases get the same catalog
+from `seed.sql`, where the simulated players also have Missing Piece plays in about two thirds of their
+sessions, `ada_lovelace` has three plays (one in a new session 5) and `alan_turing` has one.
+
+For development, `npm run dev` also serves a puzzle gallery at `/dev/missing-piece-gallery`.
 
 ## API
 

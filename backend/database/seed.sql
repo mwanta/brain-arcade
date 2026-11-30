@@ -13,25 +13,30 @@ INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (1, 'memory',                'Holding and recalling information over short periods.'),
     (2, 'attention',             'Staying focused on relevant items while ignoring distractions.'),
     (3, 'processing_speed',      'How quickly simple tasks are completed accurately.'),
-    (4, 'cognitive_flexibility', 'Switching between rules or tasks quickly and accurately.');
+    (4, 'cognitive_flexibility', 'Switching between rules or tasks quickly and accurately.'),
+    (5, 'logical_reasoning',     'Finding the rules behind patterns and applying them to new problems.');
 
 INSERT INTO game (game_id, domain_id, name, instructions) VALUES
     (1, 1, 'Sequence Recall', 'Watch the tiles light up, then tap them back in the same order.'),
     (2, 2, 'Odd One Out',     'Tap the single shape that differs from the rest before time runs out.'),
     (3, 3, 'Quick Match',     'Remember the first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
-    (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.');
+    (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.'),
+    (5, 5, 'Missing Piece',   'Each puzzle is a 3 x 3 grid of shapes with one piece missing. Every row follows the same hidden rules, for example a shape growing along the row or each row using the same three shapes. Work out the rules and pick the piece that completes the grid before time runs out. Wrong answers and timeouts each count as one error; stay within the error allowance to pass the level.');
 
 INSERT INTO setting_type (setting_type_id, name, unit, description) VALUES
     (1,  'sequence_length',     'items',  'Number of items the player must remember.'),
-    (2,  'time_limit',          'ms',     'Time allowed to answer (per round in Drift); slower counts as a fail.'),
+    (2,  'time_limit',          'ms',     'Time allowed for each answer (a comparison, round or puzzle, depending on the game); running out counts as an error.'),
     (3,  'grid_size',           'cells',  'Number of cells on the board.'),
-    (4,  'max_errors',          'errors', 'Most errors allowed while still passing the level (not used by Drift, which gives lives instead).'),
-    (5,  'trial_count',         'trials', 'Number of comparisons per Quick Match level.'),
+    (4,  'max_errors',          'errors', 'Most errors (wrong answers and timeouts) allowed while still passing a level; games that give lives instead leave it out.'),
+    (5,  'trial_count',         'trials', 'Number of trials in a level, such as comparisons or puzzles.'),
     (6,  'switch_probability',  'ratio',  'Chance the cars switch between driving and drifting from one round to the next.'),
     (7,  'car_count',           'cars',   'Cars to follow on the road at once.'),
     (8,  'move_speed',          'px/s',   'How fast the cars move across the screen.'),
     (9,  'conflict_ratio',      'ratio',  'Share of rounds where the cars'' facing and movement directions differ.'),
-    (10, 'distractor_count',    'cars',   'Grey cars that drive straight the opposite way to the cars to follow, as distractions; 0 for none.');
+    (10, 'distractor_count',    'cars',   'Grey cars that drive straight the opposite way to the cars to follow, as distractions; 0 for none.'),
+    (11, 'rule_count',          'rules',  'Hidden rules each puzzle follows, one per changing feature (shape, size, count, ...).'),
+    (12, 'rule_kinds',          'kinds',  'Kinds of rule that can appear: 1 progression only, 2 adds distribution of three, 3 adds arithmetic.'),
+    (13, 'option_count',        'options', 'Answer choices offered for the missing piece.');
 
 INSERT INTO level (level_id, game_id, level_number) VALUES
     (1, 1, 1), (2, 1, 2), (3, 1, 3),
@@ -40,7 +45,9 @@ INSERT INTO level (level_id, game_id, level_number) VALUES
     (9, 4, 1),  (10, 4, 2), (11, 4, 3), (12, 4, 4), (13, 4, 5),
     (14, 4, 6), (15, 4, 7), (16, 4, 8), (17, 4, 9), (18, 4, 10),
     (19, 3, 3), (20, 3, 4), (21, 3, 5), (22, 3, 6),
-    (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10);
+    (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10),
+    (27, 5, 1), (28, 5, 2), (29, 5, 3), (30, 5, 4), (31, 5, 5),
+    (32, 5, 6), (33, 5, 7), (34, 5, 8), (35, 5, 9), (36, 5, 10);
 
 INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     -- Sequence Recall: longer sequences, no errors allowed
@@ -79,6 +86,39 @@ INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     (17, 2, 2000), (17, 6, 0.55), (17, 7, 6), (17, 8, 110), (17, 9, 0.65), (17, 10, 5),
     (18, 2, 1800), (18, 6, 0.60), (18, 7, 8), (18, 8, 130), (18, 9, 0.70), (18, 10, 6);
 
+-- Missing Piece settings: tune the game in the level table below (time_limit is per
+-- puzzle in ms; trial_count is puzzles per level). CI checks that
+-- missing_piece_catalog.sql produces the same catalog.
+INSERT INTO level_setting (level_id, setting_type_id, setting_value)
+SELECT l.level_id, st.setting_type_id,
+       CASE st.name
+           WHEN 'time_limit'   THEN c.time_limit
+           WHEN 'max_errors'   THEN c.max_errors
+           WHEN 'trial_count'  THEN c.trial_count
+           WHEN 'rule_count'   THEN c.rule_count
+           WHEN 'rule_kinds'   THEN c.rule_kinds
+           WHEN 'option_count' THEN c.option_count
+       END
+FROM (
+-- BEGIN Missing Piece level table (keep identical in seed.sql and missing_piece_catalog.sql)
+SELECT * FROM (VALUES
+    ROW( 1, 20000, 1, 3, 1, 1, 4),
+    ROW( 2, 20000, 1, 3, 1, 2, 4),
+    ROW( 3, 25000, 1, 3, 2, 1, 8),
+    ROW( 4, 30000, 1, 3, 2, 2, 8),
+    ROW( 5, 30000, 1, 3, 2, 3, 8),
+    ROW( 6, 35000, 1, 3, 3, 1, 8),
+    ROW( 7, 40000, 1, 3, 3, 2, 8),
+    ROW( 8, 40000, 1, 3, 3, 3, 8),
+    ROW( 9, 45000, 1, 3, 4, 2, 8),
+    ROW(10, 45000, 1, 3, 4, 3, 8)
+) AS t (level_number, time_limit, max_errors, trial_count, rule_count, rule_kinds, option_count)
+-- END Missing Piece level table
+) c
+JOIN level l ON l.game_id = 5 AND l.level_number = c.level_number
+JOIN setting_type st
+  ON st.name IN ('time_limit', 'max_errors', 'trial_count', 'rule_count', 'rule_kinds', 'option_count');
+
 -- ---- sessions and gameplay --------------------------------------------------
 INSERT INTO session (session_id, player_id, started_at, ended_at) VALUES
     (1, 1, '2026-11-01 09:00:00', '2026-11-01 09:20:00'),
@@ -91,8 +131,9 @@ INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, ex
     (2, 5.5, 3, 4, FALSE),
     (3, 7.0, 0, 1, TRUE);
 
--- Gameplay covers the implemented games only: Quick Match (3) and Drift (4).
--- Sequence Recall and Odd One Out stay in the catalog but have no plays yet.
+-- Gameplay covers the implemented games: Quick Match (3) and Drift (4) here, and
+-- Missing Piece (5) at the end of the file. Sequence Recall and Odd One Out stay
+-- in the catalog but have no plays yet.
 INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VALUES
     (1, 1, 3, '2026-11-01 09:01:00', '2026-11-01 09:06:00'),
     (2, 1, 4, '2026-11-01 09:07:00', '2026-11-01 09:12:00'),
@@ -188,8 +229,8 @@ SELECT session_id,
 FROM session
 WHERE session_id > 10000 AND MOD(session_id * 7 + session_id DIV 100, 5) <> 0;
 
--- Only the implemented games, Quick Match (3) and Drift (4). Most sessions play
--- both; the rest play one of them.
+-- Quick Match (3) and Drift (4). Most sessions play both; the rest play one of
+-- them. Missing Piece (5) is generated further down, after these games' attempts.
 INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
 SELECT se.session_id * 10 + g.game_id,
        se.session_id,
@@ -291,3 +332,165 @@ SELECT de.play_id,
            ELSE de.max_errors + 1 + MOD(de.play_id, 2)
        END
 FROM drift_errors de;
+
+-- ---- Missing Piece (game 5) -------------------------------------------------
+-- Generated after the other games so none of their rows or auto-assigned IDs change.
+-- Played third (+36 min) in about 2 of 3 sessions, skipping different sessions for
+-- each player. (The rule above can't be reused: game_id * (...) is a multiple of 5
+-- for game 5, so it would skip session 5 for everyone.) finished_at is set from the
+-- attempts below.
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
+SELECT se.session_id * 10 + 5, se.session_id, 5, se.started_at + INTERVAL 36 MINUTE, NULL
+FROM session se
+WHERE se.session_id > 10000
+  AND MOD(MOD(se.session_id, 100) + se.player_id, 3) <> 0;
+
+-- Each play passes levels 1..score and fails the next one (if there is one). The
+-- score is built like the other games' scores, with what matters for fluid reasoning:
+-- a decline from the mid-20s that steepens after 60, a modest education effect,
+-- practice with diminishing returns (the player's nth play of the game), and an
+-- ability that is mostly the shared skill plus a part of its own.
+-- Seconds per puzzle are about 6-22: longer on harder levels and with age, shorter
+-- with education, ability and practice, and at most 90% of time_limit. A passed level
+-- has trial_count puzzles and at most max_errors errors. A failed level stops at the
+-- error past max_errors; in 1 of 3 the last error is a timeout, which counts as the
+-- full time_limit. Each level starts 8 s after the previous one ends.
+INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count)
+WITH mp_play AS (
+    SELECT gp.play_id, gp.started_at,
+           TIMESTAMPDIFF(YEAR, p.birthday, '2026-11-01') AS age,
+           COALESCE(p.education_level + 0, 3) AS edu,
+           0.6 * MOD(p.player_id * 53, 100) / 100 + 0.4 * MOD(p.player_id * 71, 100) / 100 AS reasoning,
+           ROW_NUMBER() OVER (PARTITION BY p.player_id ORDER BY gp.started_at) AS play_number,
+           ci.hours_slept, ci.stress_level, ci.exercised_today
+    FROM game_play gp
+    JOIN session se ON se.session_id = gp.session_id
+    JOIN player p   ON p.player_id = se.player_id
+    LEFT JOIN check_in ci ON ci.session_id = se.session_id
+    WHERE gp.game_id = 5 AND gp.play_id > 100000
+),
+mp_score AS (
+    SELECT mp.*,
+           LEAST(gm.max_level, GREATEST(0, FLOOR((gm.max_level + 1) * (
+                 0.22
+               + 0.45 * mp.reasoning
+               + 0.025 * mp.edu
+               + 0.06 * LN(mp.play_number)
+               - 0.005 * GREATEST(0, mp.age - 25)
+               - 0.004 * GREATEST(0, mp.age - 60)
+               + 0.04 * COALESCE(mp.hours_slept - 7, 0)
+               - 0.03 * COALESCE(mp.stress_level - 3, 0)
+               + 0.03 * COALESCE(mp.exercised_today, 0)
+               + (MOD(mp.play_id * 37, 21) - 10) / 100
+           )))) AS score
+    FROM mp_play mp
+    CROSS JOIN (SELECT MAX(level_number) AS max_level FROM level WHERE game_id = 5) gm
+),
+mp_level AS (
+    -- One row per level the play attempted, with its settings and a time per puzzle.
+    SELECT s.play_id, s.started_at, l.level_id, l.level_number,
+           l.level_number <= s.score AS passed,
+           time_limit.setting_value AS time_limit,
+           COALESCE(max_errors.setting_value, 0) AS max_errors,
+           trial_count.setting_value AS trial_count,
+           LEAST(0.9 * time_limit.setting_value, 1000 * GREATEST(4,
+                 5 + 1.2 * l.level_number
+               + 0.12 * GREATEST(0, s.age - 25)
+               - 0.6 * (s.edu - 3)
+               + 4 * (1 - s.reasoning)
+               - 0.8 * LN(s.play_number)
+               + MOD(s.play_id * 7 + l.level_number * 13, 9) / 2)) AS puzzle_ms
+    FROM mp_score s
+    JOIN level l ON l.game_id = 5 AND l.level_number <= s.score + 1
+    JOIN level_setting time_limit ON time_limit.level_id = l.level_id AND time_limit.setting_type_id = 2
+    JOIN level_setting trial_count ON trial_count.level_id = l.level_id AND trial_count.setting_type_id = 5
+    LEFT JOIN level_setting max_errors ON max_errors.level_id = l.level_id AND max_errors.setting_type_id = 4
+),
+mp_attempt AS (
+    -- failed: max_errors + 1 errors in max_errors + 1 to trial_count puzzles
+    SELECT play_id, started_at AS play_started_at, level_id, level_number, passed,
+           ROUND(IF(passed,
+                    trial_count * puzzle_ms,
+                    (max_errors + MOD(play_id DIV 10, GREATEST(1, trial_count - max_errors)))
+                        * LEAST(time_limit, 1.25 * puzzle_ms)
+                    + IF(MOD(play_id DIV 10 + level_number, 3) = 0, time_limit,
+                         LEAST(time_limit, 1.25 * puzzle_ms)))) AS duration_ms,
+           IF(passed, LEAST(max_errors, MOD(play_id DIV 10 + level_number * 5, 3) = 0),
+              max_errors + 1) AS error_count
+    FROM mp_level
+),
+mp_timed AS (
+    SELECT a.*,
+           COALESCE(SUM(duration_ms) OVER (PARTITION BY play_id ORDER BY level_number
+                                           ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0) AS earlier_ms
+    FROM mp_attempt a
+)
+SELECT play_id,
+       level_id,
+       play_started_at + INTERVAL (5 + 8 * (level_number - 1)) SECOND
+                       + INTERVAL earlier_ms * 1000 MICROSECOND,
+       passed,
+       duration_ms,
+       error_count
+FROM mp_timed;
+
+-- A Missing Piece play finishes 20 s after its last level ends (the summary screen),
+-- and its session a minute after that.
+UPDATE game_play gp
+JOIN (SELECT play_id, MAX(started_at + INTERVAL duration_ms * 1000 MICROSECOND) AS last_end
+      FROM level_attempt
+      WHERE play_id > 100000 AND MOD(play_id, 10) = 5
+      GROUP BY play_id) a ON a.play_id = gp.play_id
+SET gp.finished_at = a.last_end + INTERVAL 20 SECOND
+WHERE gp.game_id = 5;
+
+UPDATE session se
+JOIN game_play gp ON gp.session_id = se.session_id AND gp.game_id = 5
+SET se.ended_at = GREATEST(se.ended_at, gp.finished_at + INTERVAL 1 MINUTE)
+WHERE se.session_id > 10000;
+
+-- ---- Missing Piece demo plays -----------------------------------------------
+-- After the generated data so the auto-assigned check_in_id / attempt_id values above
+-- don't move. ada_lovelace plays after her other games in sessions 1 (rested) and 2
+-- (tired) and alone in a new session 5; alan_turing plays after Quick Match in session 3.
+INSERT INTO session (session_id, player_id, started_at, ended_at) VALUES
+    (5, 1, '2026-11-05 18:40:00', '2026-11-05 18:50:00');
+
+INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, exercised_today) VALUES
+    (5, 7.5, 1, 2, TRUE);
+
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VALUES
+    (6, 1, 5, '2026-11-01 09:13:00', '2026-11-01 09:17:17'),
+    (7, 2, 5, '2026-11-02 21:36:00', '2026-11-02 21:38:42'),
+    (8, 3, 5, '2026-11-01 12:16:00', '2026-11-01 12:22:18'),
+    (9, 5, 5, '2026-11-05 18:41:00', '2026-11-05 18:45:51');
+
+-- Missing Piece: a level is 3 puzzles. duration_ms is the total answering time (a
+-- timeout counts as the level's full time_limit) and error_count its wrong answers and
+-- timeouts. A level fails at the second error.
+INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count) VALUES
+    -- play 6: rested, passes levels 1-4, misses two of three on level 5 -> score 4
+    (6, 27, '2026-11-01 09:13:05.000', TRUE,  21740, 0),
+    (6, 28, '2026-11-01 09:13:35.000', TRUE,  27310, 0),
+    (6, 29, '2026-11-01 09:14:11.000', TRUE,  38920, 1),
+    (6, 30, '2026-11-01 09:14:58.000', TRUE,  46150, 0),
+    (6, 31, '2026-11-01 09:15:53.000', FALSE, 63420, 2),
+    -- play 7: tired session, slower; passes 1-2, then a wrong answer and a timeout on 3 -> score 2
+    (7, 27, '2026-11-02 21:36:05.000', TRUE,  29880, 1),
+    (7, 28, '2026-11-02 21:36:43.000', TRUE,  41260, 0),
+    (7, 29, '2026-11-02 21:37:33.000', FALSE, 48100, 2),
+    -- play 8: passes 1-6, then a wrong answer and a timeout on 7 -> score 6
+    (8, 27, '2026-11-01 12:16:05.000', TRUE,  19620, 0),
+    (8, 28, '2026-11-01 12:16:33.000', TRUE,  24870, 0),
+    (8, 29, '2026-11-01 12:17:06.000', TRUE,  31450, 0),
+    (8, 30, '2026-11-01 12:17:46.000', TRUE,  36980, 1),
+    (8, 31, '2026-11-01 12:18:31.000', TRUE,  42310, 0),
+    (8, 32, '2026-11-01 12:19:22.000', TRUE,  51770, 1),
+    (8, 33, '2026-11-01 12:20:22.000', FALSE, 95300, 2),
+    -- play 9: passes 1-5, then a wrong answer and a timeout on 6 -> score 5
+    (9, 27, '2026-11-05 18:41:05.000', TRUE,  18930, 0),
+    (9, 28, '2026-11-05 18:41:32.000', TRUE,  23540, 0),
+    (9, 29, '2026-11-05 18:42:04.000', TRUE,  33860, 0),
+    (9, 30, '2026-11-05 18:42:46.000', TRUE,  40120, 1),
+    (9, 31, '2026-11-05 18:43:35.000', TRUE,  44680, 0),
+    (9, 32, '2026-11-05 18:44:28.000', FALSE, 62600, 2);
