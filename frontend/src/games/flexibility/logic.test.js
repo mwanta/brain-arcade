@@ -1,7 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { judgeResponse, makeAttempt, makeTrials, prepareLevels, readRules } from './logic.js';
 
-
 const level = {
   level_id: 27,
   game_id: 5,
@@ -55,7 +54,9 @@ describe('Flexibility rules', () => {
     expect(prepareLevels(game).map((l) => l.level_id)).toEqual([27, 28]);
     expect(() => prepareLevels({ ...game, levels: [second] })).toThrow('start at level 1');
     expect(() => prepareLevels({ ...game, levels: [] })).toThrow('no configured levels');
-    expect(() => prepareLevels({ ...game, domain_name: 'memory' })).toThrow('cognitive_flexibility');
+    expect(() => prepareLevels({ ...game, domain_name: 'memory' })).toThrow(
+      'cognitive_flexibility'
+    );
     expect(() => prepareLevels({ ...game, game_id: 9 })).toThrow('belong to this game');
   });
 });
