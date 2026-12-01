@@ -60,6 +60,22 @@ frontend/src/
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and how to add a new table.
 
+## Matrix (memory)
+
+**Matrix** (`frontend/src/games/matrix/`, page in `frontend/src/pages/MatrixPage.jsx`) is
+mounted at `/games/matrix/*` and needs login. Tiles on a 3×3 board each have their own color.
+
+- `/games/matrix` is the how-to-play tutorial, with a Start Game button.
+- `/games/matrix/play` is the game. One tile lights up and the player taps it. Each round lights the
+  same pattern plus one new tile, and the player taps the whole pattern back in order. The game is endless: it
+  ends at the first wrong tile, or when a round's time runs out. The score shown is the longest pattern tapped back.
+- `time_limit` is the time to tap back each round: the level's for rounds up to its `sequence_length`, then the last
+  level's. `max_errors` is not used, since one wrong tile ends the game.
+- The catalog's levels (game 1) are milestones for the saved stats only. Finishing the round whose length is a
+  level's `sequence_length` (3, 5 and 7) saves that level as passed, and failing before it saves it as failed, so
+  the levels' lengths must grow. One session and game play per game, like Quick Match. The database score is the
+  last milestone passed, so stats top out at level 3 even though the game keeps going.
+
 ## Quick Match (processing speed)
 
 Use the site's existing login, then choose **Quick Match** in the navigation or visit
