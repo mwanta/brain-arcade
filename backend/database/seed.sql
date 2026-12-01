@@ -201,9 +201,115 @@ JOIN game g ON g.game_id IN (3, 4)
 WHERE se.session_id > 10000
   AND MOD(se.session_id + g.game_id * (1 + MOD(se.player_id, 3)), 5) <> 0;
 
+-- ============================================================================
+-- Demo players: four people with hand-written sessions, check-ins and scores,
+-- each telling one story the stats page and demo_queries.sql can show.
+--   201 maya_chen    28, healthcare. Log in as her for the stats page: a
+--                    check-in every session, covering every sleep, caffeine,
+--                    stress and exercise bucket. Improves from level 2-3 to 8,
+--                    dipping after short, stressed nights.
+--   202 leo_martins  21, student. Well rested and the strongest player on both games.
+--   203 omar_haddad  69, retired. Strong at Drift but slower at Quick Match,
+--                    the processing-speed game that declines with age.
+--   204 priya_nair   41, business. A short sleeper: on under 6 hours she
+--                    holds up with a coffee or two and slumps without one.
+-- Each has 10 sessions, playing both games, so the stats page's learning curve
+-- (10 plays) has peers at every point; simulated players stop at 8.
+-- The level attempts behind each score are generated with the simulated
+-- players' below, so their durations and errors follow the same rules.
+-- IDs follow the simulated scheme (session = player * 100 + n, play =
+-- session * 10 + game).
+-- ============================================================================
+
+INSERT INTO player (player_id, username, birthday, gender, occupation, education_level) VALUES
+    (201, 'maya_chen',   '1998-04-17', 'female', 'healthcare', 'bachelor'),
+    (202, 'leo_martins', '2005-09-02', 'male',   'student',    'some_college'),
+    (203, 'omar_haddad', '1957-02-11', 'male',   'retired',    'master'),
+    (204, 'priya_nair',  '1985-07-08', 'female', 'business',   'master');
+
+-- One row per session: its check-in and the score on each game (NULL = not
+-- played). Dropped at the end of this file.
+CREATE TEMPORARY TABLE demo_session (
+    session_id      INT PRIMARY KEY,
+    player_id       INT,
+    started_at      DATETIME,
+    hours_slept     DECIMAL(3,1),
+    caffeine_drinks INT,
+    stress_level    TINYINT,
+    exercised_today BOOL,
+    qm_score        INT,
+    drift_score     INT
+);
+
+INSERT INTO demo_session VALUES
+    -- maya_chen: steady improvement; the dips are short, stressed nights
+    (20101, 201, '2026-09-05 19:00:00', 7.0, 1, 3, FALSE, 3, 2),
+    (20102, 201, '2026-09-12 10:00:00', 8.0, 0, 2, TRUE,  4, 3),
+    (20103, 201, '2026-09-20 21:00:00', 5.0, 3, 5, FALSE, 2, 2),
+    (20104, 201, '2026-09-27 09:30:00', 7.5, 1, 2, TRUE,  5, 4),
+    (20105, 201, '2026-10-04 20:00:00', 6.5, 2, 3, FALSE, 5, 5),
+    (20106, 201, '2026-10-12 08:00:00', 5.5, 2, 4, FALSE, 4, 4),
+    (20107, 201, '2026-10-19 18:30:00', 8.5, 0, 1, TRUE,  7, 6),
+    (20108, 201, '2026-10-27 22:00:00', 5.5, 0, 4, FALSE, 4, 3),
+    (20109, 201, '2026-11-08 10:00:00', 7.0, 1, 2, TRUE,  7, 7),
+    (20110, 201, '2026-11-20 09:00:00', 9.0, 1, 1, TRUE,  8, 8),
+    -- leo_martins: high scores from the start
+    (20201, 202, '2026-09-10 16:00:00', 8.0, 1, 2, TRUE,  7,  7),
+    (20202, 202, '2026-09-17 16:30:00', 7.5, 1, 2, TRUE,  8,  8),
+    (20203, 202, '2026-09-29 23:00:00', 6.0, 2, 3, FALSE, 7,  7),
+    (20204, 202, '2026-10-09 15:00:00', 8.5, 0, 1, TRUE,  9,  9),
+    (20205, 202, '2026-10-23 17:00:00', 7.0, 1, 3, TRUE,  9,  8),
+    (20206, 202, '2026-11-06 16:00:00', 8.0, 2, 2, TRUE,  10, 9),
+    (20207, 202, '2026-11-13 16:00:00', 7.5, 1, 2, TRUE,  9,  9),
+    (20208, 202, '2026-11-19 22:30:00', 5.5, 3, 4, FALSE, 8,  7),
+    (20209, 202, '2026-11-24 16:00:00', 8.0, 1, 1, TRUE,  10, 10),
+    (20210, 202, '2026-11-28 15:30:00', 8.5, 0, 2, TRUE,  10, 9),
+    -- omar_haddad: Quick Match 3-5, Drift 6-9
+    (20301, 203, '2026-09-03 08:00:00', 7.5, 1, 1, TRUE,  3, 6),
+    (20302, 203, '2026-09-10 08:15:00', 8.0, 1, 1, TRUE,  3, 7),
+    (20303, 203, '2026-09-17 08:00:00', 7.0, 0, 2, TRUE,  4, 7),
+    (20304, 203, '2026-09-24 08:30:00', 6.5, 1, 2, FALSE, 3, 6),
+    (20305, 203, '2026-10-01 08:00:00', 8.0, 1, 1, TRUE,  4, 8),
+    (20306, 203, '2026-10-15 08:00:00', 7.5, 1, 1, TRUE,  5, 8),
+    (20307, 203, '2026-10-29 08:15:00', 8.5, 0, 1, TRUE,  4, 9),
+    (20308, 203, '2026-11-12 08:00:00', 8.0, 1, 2, TRUE,  5, 8),
+    (20309, 203, '2026-11-19 08:00:00', 7.5, 1, 1, TRUE,  4, 9),
+    (20310, 203, '2026-11-26 08:15:00', 8.0, 1, 2, TRUE,  5, 9),
+    -- priya_nair: short nights; compare the ones with and without caffeine
+    (20401, 204, '2026-09-08 06:30:00', 5.0, 2, 4, FALSE, 5, 5),
+    (20402, 204, '2026-09-15 06:30:00', 5.5, 0, 4, FALSE, 3, 3),
+    (20403, 204, '2026-09-22 07:00:00', 7.5, 1, 2, TRUE,  6, 6),
+    (20404, 204, '2026-09-30 06:15:00', 4.5, 3, 5, FALSE, 4, 4),
+    (20405, 204, '2026-10-07 06:30:00', 5.5, 2, 3, FALSE, 5, 6),
+    (20406, 204, '2026-10-21 06:45:00', 5.0, 0, 4, FALSE, 3, 2),
+    (20407, 204, '2026-11-04 07:00:00', 8.0, 1, 2, TRUE,  7, 7),
+    (20408, 204, '2026-11-18 06:30:00', 5.5, 1, 3, FALSE, 5, 5),
+    (20409, 204, '2026-11-23 06:30:00', 5.0, 2, 4, FALSE, 5, 5),
+    (20410, 204, '2026-11-29 07:00:00', 4.5, 0, 5, FALSE, 2, 3);
+
+INSERT INTO session (session_id, player_id, started_at, ended_at)
+SELECT session_id, player_id, started_at, started_at + INTERVAL 35 MINUTE
+FROM demo_session;
+
+INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, exercised_today)
+SELECT session_id, hours_slept, caffeine_drinks, stress_level, exercised_today
+FROM demo_session;
+
+-- Same timing as the simulated plays: Quick Match 12 minutes in, Drift 24.
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
+SELECT ds.session_id * 10 + g.game_id,
+       ds.session_id,
+       g.game_id,
+       ds.started_at + INTERVAL ((g.game_id - 2) * 12) MINUTE,
+       ds.started_at + INTERVAL ((g.game_id - 2) * 12 + 10) MINUTE
+FROM demo_session ds
+JOIN game g ON (g.game_id = 3 AND ds.qm_score IS NOT NULL)
+            OR (g.game_id = 4 AND ds.drift_score IS NOT NULL);
+
 -- Each play passes levels 1..score and fails the next one (if there is one).
--- The score comes from a per-player skill plus education, practice (later
--- sessions do better), the check-in (sleep, stress, exercise), a decline with
+-- A demo player's score is the one written in demo_session. Otherwise it
+-- comes from a per-player skill plus education, practice (later sessions do
+-- better), the check-in (sleep, caffeine, stress, exercise), a decline with
 -- age on the processing-speed game, and some noise.
 --
 -- Quick Match (game 3): time_limit is per comparison, so a level's duration is
@@ -221,6 +327,8 @@ WHERE se.session_id > 10000
 INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count)
 WITH play_score AS (
     SELECT gp.play_id, gp.game_id, gp.started_at, skill,
+           -- the demo players' scores are hand-written in demo_session
+           COALESCE(IF(gp.game_id = 3, ds.qm_score, ds.drift_score),
            LEAST(gm.max_level, GREATEST(0, FLOOR((gm.max_level + 1) * (
                  0.15
                + 0.45 * skill
@@ -230,13 +338,17 @@ WITH play_score AS (
                + 0.04 * COALESCE(ci.hours_slept - 7, 0)
                - 0.03 * COALESCE(ci.stress_level - 3, 0)
                + 0.03 * COALESCE(ci.exercised_today, 0)
+               -- a coffee or two helps, more so after a short night; more adds nothing
+               + CASE WHEN ci.caffeine_drinks BETWEEN 1 AND 2
+                      THEN IF(ci.hours_slept < 6, 0.08, 0.03) ELSE 0 END
                + (MOD(gp.play_id * 31, 21) - 10) / 100
-           )))) AS score
+           ))))) AS score
     FROM game_play gp
     JOIN session se ON se.session_id = gp.session_id
     JOIN (SELECT player_id, birthday, education_level, MOD(player_id * 53, 100) / 100 AS skill FROM player) p
         ON p.player_id = se.player_id
     LEFT JOIN check_in ci ON ci.session_id = se.session_id
+    LEFT JOIN demo_session ds ON ds.session_id = se.session_id
     JOIN (SELECT game_id, MAX(level_number) AS max_level FROM level GROUP BY game_id) gm
         ON gm.game_id = gp.game_id
     WHERE gp.play_id > 100000
@@ -291,3 +403,5 @@ SELECT de.play_id,
            ELSE de.max_errors + 1 + MOD(de.play_id, 2)
        END
 FROM drift_errors de;
+
+DROP TEMPORARY TABLE demo_session;
