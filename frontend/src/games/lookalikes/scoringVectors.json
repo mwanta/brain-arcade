@@ -1,0 +1,923 @@
+[
+  {
+    "name": "perfect play",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000015831",
+        "ref_trial": 2,
+        "similarity": 2,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "new",
+        "stimulus": "1-00001000000047514",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": 3,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000047511",
+        "ref_trial": 6,
+        "similarity": 4,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": 1,
+      "ldi": 1,
+      "recAll": 1,
+      "ldiAll": 1,
+      "bias": 0
+    }
+  },
+  {
+    "name": "all wrong",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "new",
+        "correct": false,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000015831",
+        "ref_trial": 2,
+        "similarity": 3,
+        "response": "new",
+        "correct": false,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "new",
+        "stimulus": "1-00001000000047514",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": 3,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000047511",
+        "ref_trial": 6,
+        "similarity": 1,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": -1,
+      "ldi": 0,
+      "recAll": -0.75,
+      "ldiAll": -0.25,
+      "bias": 0.25
+    }
+  },
+  {
+    "name": "timeouts are left out of every rate",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": null,
+        "correct": false,
+        "onset_ms": 3000,
+        "rt_ms": null,
+        "input": null
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "new",
+        "stimulus": "1-00001000000031676",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": 2,
+        "similarity": null,
+        "response": null,
+        "correct": false,
+        "onset_ms": 7500,
+        "rt_ms": null,
+        "input": null
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000023750",
+        "ref_trial": 3,
+        "similarity": 3,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000031671",
+        "ref_trial": 4,
+        "similarity": 5,
+        "response": "new",
+        "correct": false,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": 1,
+      "ldi": 0.5,
+      "recAll": 1,
+      "ldiAll": 0.5,
+      "bias": 0
+    }
+  },
+  {
+    "name": "no lures and no eligible new trials",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": 2,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": null,
+      "ldi": null,
+      "recAll": 1,
+      "ldiAll": null,
+      "bias": 0
+    }
+  },
+  {
+    "name": "opening-only false alarms do not touch the eligible rates",
+    "lagMin": 3,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "new",
+        "stimulus": "1-00001000000031676",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "new",
+        "stimulus": "1-00001000000039595",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": 2,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000023750",
+        "ref_trial": 3,
+        "similarity": 3,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      },
+      {
+        "trial_number": 9,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000031671",
+        "ref_trial": 4,
+        "similarity": 4,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 12000,
+        "rt_ms": 880,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": 1,
+      "ldi": 1,
+      "recAll": 0.8,
+      "ldiAll": 0.8,
+      "bias": -0.2
+    }
+  },
+  {
+    "name": "mixed realistic level",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "new",
+        "stimulus": "1-00001000000031676",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000015831",
+        "ref_trial": 2,
+        "similarity": 3,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "new",
+        "stimulus": "1-00001000000055433",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": 3,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      },
+      {
+        "trial_number": 9,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000031671",
+        "ref_trial": 4,
+        "similarity": 1,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 12000,
+        "rt_ms": 880,
+        "input": "key"
+      },
+      {
+        "trial_number": 10,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000055433",
+        "ref_trial": 7,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 13500,
+        "rt_ms": 890,
+        "input": "key"
+      },
+      {
+        "trial_number": 11,
+        "trial_type": "new",
+        "stimulus": "1-00001000000087109",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 15000,
+        "rt_ms": 900,
+        "input": "key"
+      },
+      {
+        "trial_number": 12,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000087100",
+        "ref_trial": 11,
+        "similarity": 5,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 16500,
+        "rt_ms": 910,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": 0.6666666666666666,
+      "ldi": 0.4166666666666667,
+      "recAll": 0.6666666666666666,
+      "ldiAll": 0.5,
+      "bias": 0.16666666666666666
+    }
+  },
+  {
+    "name": "every trial timed out",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": null,
+        "correct": false,
+        "onset_ms": 0,
+        "rt_ms": null,
+        "input": null
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": null,
+        "correct": false,
+        "onset_ms": 1500,
+        "rt_ms": null,
+        "input": null
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": null,
+        "correct": false,
+        "onset_ms": 3000,
+        "rt_ms": null,
+        "input": null
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000015831",
+        "ref_trial": 2,
+        "similarity": 2,
+        "response": null,
+        "correct": false,
+        "onset_ms": 4500,
+        "rt_ms": null,
+        "input": null
+      }
+    ],
+    "expected": {
+      "rec": null,
+      "ldi": null,
+      "recAll": null,
+      "ldiAll": null,
+      "bias": null
+    }
+  },
+  {
+    "name": "lures only, no repeats",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000007910",
+        "ref_trial": 1,
+        "similarity": 2,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000015831",
+        "ref_trial": 2,
+        "similarity": 3,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000023750",
+        "ref_trial": 3,
+        "similarity": 4,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": null,
+      "ldi": 0.6666666666666666,
+      "recAll": null,
+      "ldiAll": 0.6666666666666666,
+      "bias": null
+    }
+  },
+  {
+    "name": "false alarms on eligible new trials",
+    "lagMin": 2,
+    "trials": [
+      {
+        "trial_number": 1,
+        "trial_type": "new",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 0,
+        "rt_ms": 800,
+        "input": "key"
+      },
+      {
+        "trial_number": 2,
+        "trial_type": "new",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "new",
+        "correct": true,
+        "onset_ms": 1500,
+        "rt_ms": 810,
+        "input": "key"
+      },
+      {
+        "trial_number": 3,
+        "trial_type": "new",
+        "stimulus": "1-00001000000023757",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 3000,
+        "rt_ms": 820,
+        "input": "key"
+      },
+      {
+        "trial_number": 4,
+        "trial_type": "new",
+        "stimulus": "1-00001000000031676",
+        "ref_trial": null,
+        "similarity": null,
+        "response": "lookalike",
+        "correct": false,
+        "onset_ms": 4500,
+        "rt_ms": 830,
+        "input": "key"
+      },
+      {
+        "trial_number": 5,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000007919",
+        "ref_trial": 1,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 6000,
+        "rt_ms": 840,
+        "input": "key"
+      },
+      {
+        "trial_number": 6,
+        "trial_type": "repeat",
+        "stimulus": "1-00001000000015838",
+        "ref_trial": 2,
+        "similarity": null,
+        "response": "seen",
+        "correct": true,
+        "onset_ms": 7500,
+        "rt_ms": 850,
+        "input": "key"
+      },
+      {
+        "trial_number": 7,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000023750",
+        "ref_trial": 3,
+        "similarity": 3,
+        "response": "lookalike",
+        "correct": true,
+        "onset_ms": 9000,
+        "rt_ms": 860,
+        "input": "key"
+      },
+      {
+        "trial_number": 8,
+        "trial_type": "lure",
+        "stimulus": "1-00001000000031671",
+        "ref_trial": 4,
+        "similarity": 3,
+        "response": "seen",
+        "correct": false,
+        "onset_ms": 10500,
+        "rt_ms": 870,
+        "input": "key"
+      }
+    ],
+    "expected": {
+      "rec": 0.5,
+      "ldi": 0,
+      "recAll": 0.75,
+      "ldiAll": 0.25,
+      "bias": -0.25
+    }
+  }
+]

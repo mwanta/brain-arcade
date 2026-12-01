@@ -79,6 +79,69 @@ INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     (17, 2, 2000), (17, 6, 0.55), (17, 7, 6), (17, 8, 110), (17, 9, 0.65), (17, 10, 5),
     (18, 2, 1800), (18, 6, 0.60), (18, 7, 8), (18, 8, 130), (18, 9, 0.70), (18, 10, 6);
 
+-- ---- Lookalikes catalog -----------------------------------------------------
+-- Game 50 in the memory domain, levels 501-510 (level_number 1-10) and setting
+-- types 50-57 of its own; it also uses the shared time_limit (2), max_errors (4)
+-- and trial_count (5). backend/database/lookalikes_catalog.sql adds the same
+-- rows to an existing database, and CI checks that both give the same catalog.
+-- time_limit is the answer window per creature in ms; trial_count is creatures
+-- per level. Each level has trial_count - 2 * (repeat_count + lure_count) = 4
+-- foils (new creatures that are never repeated).
+INSERT INTO game (game_id, domain_id, name, instructions) VALUES
+    (50, 1, 'Lookalikes', 'Creatures appear one at a time. Press New if you haven''t seen it, Seen if it''s an exact repeat, or Lookalike if it''s a near-twin of one you saw earlier. Each level allows two slips.');
+
+INSERT INTO setting_type (setting_type_id, name, unit, description) VALUES
+    (50, 'repeat_count',     'trials',   'Lookalikes: creatures shown again exactly (the right answer is Seen).'),
+    (51, 'lure_count',       'trials',   'Lookalikes: near-twins of an earlier creature (the right answer is Lookalike).'),
+    (52, 'lag_min',          'trials',   'Lookalikes: fewest creatures between a creature and its repeat or lookalike; also the length of the all-new opening.'),
+    (53, 'lag_max',          'trials',   'Lookalikes: most creatures between a creature and its repeat or lookalike.'),
+    (54, 'lure_bin_min',     'bin',      'Lookalikes: the closest lookalike band used, from 1 (nearly identical) to 5 (clearly different).'),
+    (55, 'lure_bin_max',     'bin',      'Lookalikes: the easiest lookalike band used, from 1 (nearly identical) to 5 (clearly different).'),
+    (56, 'close_lure_count', 'trials',   'Lookalikes: how many of a level''s lookalikes use the closest band; the rest use the easiest band.'),
+    (57, 'family_count',     'families', 'Lookalikes: kinds of creature (families) used in a level; fewer families make creatures more alike.');
+
+INSERT INTO level (level_id, game_id, level_number) VALUES
+    (501, 50, 1), (502, 50, 2), (503, 50, 3), (504, 50, 4), (505, 50, 5),
+    (506, 50, 6), (507, 50, 7), (508, 50, 8), (509, 50, 9), (510, 50, 10);
+
+INSERT INTO level_setting (level_id, setting_type_id, setting_value)
+SELECT l.level_id, st.setting_type_id,
+       CASE st.name
+           WHEN 'time_limit'       THEN c.time_limit
+           WHEN 'max_errors'       THEN c.max_errors
+           WHEN 'trial_count'      THEN c.trial_count
+           WHEN 'repeat_count'     THEN c.repeat_count
+           WHEN 'lure_count'       THEN c.lure_count
+           WHEN 'lag_min'          THEN c.lag_min
+           WHEN 'lag_max'          THEN c.lag_max
+           WHEN 'lure_bin_min'     THEN c.lure_bin_min
+           WHEN 'lure_bin_max'     THEN c.lure_bin_max
+           WHEN 'close_lure_count' THEN c.close_lure_count
+           WHEN 'family_count'     THEN c.family_count
+       END
+FROM (
+-- BEGIN Lookalikes level table (keep identical in seed.sql and lookalikes_catalog.sql)
+SELECT * FROM (VALUES
+    ROW( 1, 20, 4, 4, 2,  5, 5, 5, 4, 6, 4000, 2),
+    ROW( 2, 20, 4, 4, 2,  6, 4, 5, 2, 6, 4000, 2),
+    ROW( 3, 22, 4, 5, 3,  8, 4, 4, 5, 5, 3500, 2),
+    ROW( 4, 22, 4, 5, 3,  9, 3, 4, 3, 5, 3500, 2),
+    ROW( 5, 24, 5, 5, 4, 10, 3, 3, 5, 4, 3500, 2),
+    ROW( 6, 24, 5, 5, 4, 12, 2, 3, 3, 4, 3500, 2),
+    ROW( 7, 26, 5, 6, 5, 13, 2, 2, 6, 3, 3500, 2),
+    ROW( 8, 26, 5, 6, 6, 15, 1, 2, 3, 3, 3500, 2),
+    ROW( 9, 28, 6, 6, 6, 16, 1, 2, 4, 2, 3500, 2),
+    ROW(10, 28, 6, 6, 7, 18, 1, 1, 6, 2, 3500, 2)
+) AS t (level_number, trial_count, repeat_count, lure_count, lag_min, lag_max,
+        lure_bin_min, lure_bin_max, close_lure_count, family_count, time_limit, max_errors)
+-- END Lookalikes level table
+) c
+JOIN game g ON g.name = 'Lookalikes'
+JOIN level l ON l.game_id = g.game_id AND l.level_number = c.level_number
+JOIN setting_type st
+  ON st.name IN ('time_limit', 'max_errors', 'trial_count', 'repeat_count', 'lure_count', 'lag_min', 'lag_max',
+                 'lure_bin_min', 'lure_bin_max', 'close_lure_count', 'family_count');
+
 -- ---- sessions and gameplay --------------------------------------------------
 INSERT INTO session (session_id, player_id, started_at, ended_at) VALUES
     (1, 1, '2026-11-01 09:00:00', '2026-11-01 09:20:00'),
@@ -291,3 +354,485 @@ SELECT de.play_id,
            ELSE de.max_errors + 1 + MOD(de.play_id, 2)
        END
 FROM drift_errors de;
+
+-- ============================================================================
+-- Lookalikes mock plays. Set-based and repeatable: every draw is
+-- CRC32(CONCAT_WS(':', tag, ids...)) / 4294967296, a number in [0, 1).
+--   * Plays: sessions with MOD(session_id + player_id, 2) = 0, at most the first
+--     4 per player, plus ada_lovelace's two sessions (1: rested check-in, 2: under
+--     6 hours of sleep). play_id = 1000000 + session_id, started 50 minutes into
+--     its session; the session's ended_at is extended to cover the play.
+--   * Streams: the 10 level streams from stream.js buildLevel at runSeed
+--     20261201, the same for every play (the Jest test in
+--     frontend/src/games/lookalikes regenerates them and compares).
+--   * Answers: frontend/src/games/lookalikes/responseModel.json (v0.2; its
+--     "formula" field is authoritative). The numbers below are copied from it:
+--       timeout first, p = 0.004 + 0.0001 * max(0, age - 20), rt NULL
+--       lure:   p(lookalike) = clamp(0.90 + binOffset[bin]
+--                 + ageMultByBin[bin] * (-0.008 * max(0, age - 22) - 0.002 * max(0, age - 60))
+--                 + 0.15 * (skill - 0.5) - 0.006 * max(0, lag - 5) + 0.02 * ln(play number)
+--                 - 0.05 * [slept < 6h] - 0.01 * (stress - 3) + 0.02 * [exercised], 0.02, 0.98)
+--                 binOffset 1..5 = -0.24, -0.09, 0, 0.05, 0.08; ageMultByBin 1..5 = 1, 0.8, 0.6, 0.4, 0.2;
+--                 otherwise 85% seen, 15% new
+--       repeat: p(seen) = clamp(0.985 - 0.003 * max(0, lag - 3) + 0.04 * (skill - 0.5), 0.5, 0.995);
+--                 otherwise 70% lookalike, 30% new
+--       new:    1% seen, 2% lookalike, else new
+--       rt = 650 + 6 * (age - 20) + 300 * u ms
+--     lag = trial_number - ref_trial - 1; a missing check-in contributes 0.
+--     Skill is a stable per-player draw, normal with mean 0.5 and sd 0.18 clamped
+--     to 0-1 (Box-Muller from two CRC32 draws).
+--   * Attempts: error_count = incorrect trials; passed = error_count <= max_errors.
+--     A play attempts levels 1 up to and including its first failed level, each
+--     played to the end. Every play is finished.
+--   * Scratch tables (la_seed_*) are dropped at the end.
+-- ============================================================================
+
+DROP TABLE IF EXISTS la_seed_trial, la_seed_level, la_seed_play, la_seed_template;
+
+CREATE TABLE la_seed_template (
+    level_number TINYINT     NOT NULL,
+    trial_number SMALLINT    NOT NULL,
+    trial_type   VARCHAR(20) NOT NULL,
+    ref_trial    SMALLINT    NULL,
+    similarity   TINYINT     NULL,
+    stimulus     VARCHAR(50) NOT NULL,
+    PRIMARY KEY (level_number, trial_number)
+);
+
+-- Rows: (level_number, trial_number, trial_type, ref_trial, similarity, stimulus)
+INSERT INTO la_seed_template (level_number, trial_number, trial_type, ref_trial, similarity, stimulus) VALUES
+-- BEGIN Lookalikes stream templates (buildLevel at runSeed 20261201, see seedTemplates() in stream.js)
+(1, 1, 'new', NULL, NULL, '1-13141201110414100'),
+(1, 2, 'new', NULL, NULL, '1-53000412030200041'),
+(1, 3, 'new', NULL, NULL, '1-11130012131204130'),
+(1, 4, 'lure', 1, 5, '1-13111504110414100'),
+(1, 5, 'new', NULL, NULL, '1-52030014130003001'),
+(1, 6, 'repeat', 2, NULL, '1-53000412030200041'),
+(1, 7, 'new', NULL, NULL, '1-50040215041014011'),
+(1, 8, 'new', NULL, NULL, '1-51100402121111040'),
+(1, 9, 'repeat', 3, NULL, '1-11130012131204130'),
+(1, 10, 'new', NULL, NULL, '1-10120314100311131'),
+(1, 11, 'new', NULL, NULL, '1-21100311130111020'),
+(1, 12, 'new', NULL, NULL, '1-23021500110513030'),
+(1, 13, 'lure', 7, 5, '1-50040115021414011'),
+(1, 14, 'lure', 8, 5, '1-53100402101111010'),
+(1, 15, 'lure', 10, 5, '1-12120314140211131'),
+(1, 16, 'repeat', 11, NULL, '1-21100311130111020'),
+(1, 17, 'new', NULL, NULL, '1-13020114001510011'),
+(1, 18, 'repeat', 12, NULL, '1-23021500110513030'),
+(1, 19, 'new', NULL, NULL, '1-50040313131401131'),
+(1, 20, 'new', NULL, NULL, '1-10040012111511001'),
+(2, 1, 'new', NULL, NULL, '1-12140314121304040'),
+(2, 2, 'new', NULL, NULL, '1-42011514041004041'),
+(2, 3, 'new', NULL, NULL, '1-43021513100003141'),
+(2, 4, 'repeat', 1, NULL, '1-12140314121304040'),
+(2, 5, 'new', NULL, NULL, '1-41110000021203021'),
+(2, 6, 'new', NULL, NULL, '1-40101511041113130'),
+(2, 7, 'lure', 3, 4, '1-43021013100003101'),
+(2, 8, 'new', NULL, NULL, '1-13120402010314040'),
+(2, 9, 'new', NULL, NULL, '1-70101113141312040'),
+(2, 10, 'new', NULL, NULL, '1-71100304101201111'),
+(2, 11, 'lure', 6, 4, '1-40101514041313130'),
+(2, 12, 'repeat', 5, NULL, '1-41110000021203021'),
+(2, 13, 'new', NULL, NULL, '1-71010104111211020'),
+(2, 14, 'lure', 8, 5, '1-13120502020313040'),
+(2, 15, 'lure', 10, 5, '1-71100504141202111'),
+(2, 16, 'repeat', 9, NULL, '1-70101113141312040'),
+(2, 17, 'new', NULL, NULL, '1-73120310111214041'),
+(2, 18, 'new', NULL, NULL, '1-11001200101213110'),
+(2, 19, 'repeat', 13, NULL, '1-71010104111211020'),
+(2, 20, 'new', NULL, NULL, '1-11140204111000010'),
+(3, 1, 'new', NULL, NULL, '1-62120315041202030'),
+(3, 2, 'new', NULL, NULL, '1-10030500000401100'),
+(3, 3, 'new', NULL, NULL, '1-23020213141514010'),
+(3, 4, 'new', NULL, NULL, '1-60010002000010130'),
+(3, 5, 'repeat', 1, NULL, '1-62120315041202030'),
+(3, 6, 'new', NULL, NULL, '1-20130000020204021'),
+(3, 7, 'new', NULL, NULL, '1-01141301020311101'),
+(3, 8, 'lure', 2, 4, '1-10010500000401120'),
+(3, 9, 'new', NULL, NULL, '1-00121412031003120'),
+(3, 10, 'lure', 3, 4, '1-23020013141512010'),
+(3, 11, 'new', NULL, NULL, '1-00120201121413010'),
+(3, 12, 'new', NULL, NULL, '1-10100404131410130'),
+(3, 13, 'repeat', 4, NULL, '1-60010002000010130'),
+(3, 14, 'lure', 6, 4, '1-20130001020304021'),
+(3, 15, 'lure', 9, 4, '1-02121413031003120'),
+(3, 16, 'repeat', 7, NULL, '1-01141301020311101'),
+(3, 17, 'new', NULL, NULL, '1-10111103011110021'),
+(3, 18, 'new', NULL, NULL, '1-61100113101404140'),
+(3, 19, 'lure', 11, 4, '1-00120201121014010'),
+(3, 20, 'new', NULL, NULL, '1-13101500041200131'),
+(3, 21, 'repeat', 12, NULL, '1-10100404131410130'),
+(3, 22, 'new', NULL, NULL, '1-20041010031002031'),
+(4, 1, 'new', NULL, NULL, '1-03141412000414140'),
+(4, 2, 'new', NULL, NULL, '1-12121002121002111'),
+(4, 3, 'new', NULL, NULL, '1-40131202130312031'),
+(4, 4, 'new', NULL, NULL, '1-30041515121011031'),
+(4, 5, 'lure', 1, 3, '1-03141411000414140'),
+(4, 6, 'new', NULL, NULL, '1-10010305040000041'),
+(4, 7, 'repeat', 2, NULL, '1-12121002121002111'),
+(4, 8, 'new', NULL, NULL, '1-30130111001103001'),
+(4, 9, 'new', NULL, NULL, '1-31100210000201000'),
+(4, 10, 'new', NULL, NULL, '1-32021400041512140'),
+(4, 11, 'repeat', 3, NULL, '1-40131202130312031'),
+(4, 12, 'lure', 4, 3, '1-30041115121011031'),
+(4, 13, 'lure', 8, 3, '1-30140111001103001'),
+(4, 14, 'new', NULL, NULL, '1-42040405120101131'),
+(4, 15, 'lure', 6, 4, '1-10010405040000001'),
+(4, 16, 'repeat', 10, NULL, '1-32021400041512140'),
+(4, 17, 'new', NULL, NULL, '1-42030203001204000'),
+(4, 18, 'new', NULL, NULL, '1-12111211031414000'),
+(4, 19, 'repeat', 9, NULL, '1-31100210000201000'),
+(4, 20, 'new', NULL, NULL, '1-12111502141214041'),
+(4, 21, 'lure', 14, 4, '1-42040505120100131'),
+(4, 22, 'new', NULL, NULL, '1-11111215021003101'),
+(5, 1, 'new', NULL, NULL, '1-41031411000102131'),
+(5, 2, 'new', NULL, NULL, '1-23000012020311140'),
+(5, 3, 'new', NULL, NULL, '1-71121215040000110'),
+(5, 4, 'new', NULL, NULL, '1-60121012001512101'),
+(5, 5, 'new', NULL, NULL, '1-73141113030110120'),
+(5, 6, 'lure', 1, 3, '1-41031410000102131'),
+(5, 7, 'new', NULL, NULL, '1-71031311120500121'),
+(5, 8, 'repeat', 3, NULL, '1-71121215040000110'),
+(5, 9, 'repeat', 2, NULL, '1-23000012020311140'),
+(5, 10, 'lure', 5, 3, '1-72141113030110120'),
+(5, 11, 'new', NULL, NULL, '1-43140111101202111'),
+(5, 12, 'new', NULL, NULL, '1-60131212100303121'),
+(5, 13, 'repeat', 4, NULL, '1-60121012001512101'),
+(5, 14, 'new', NULL, NULL, '1-41000305101400011'),
+(5, 15, 'repeat', 7, NULL, '1-71031311120500121'),
+(5, 16, 'new', NULL, NULL, '1-63111003131513010'),
+(5, 17, 'lure', 12, 3, '1-60141212100303121'),
+(5, 18, 'lure', 11, 3, '1-43140112101202111'),
+(5, 19, 'new', NULL, NULL, '1-23140014101103110'),
+(5, 20, 'repeat', 14, NULL, '1-41000305101400011'),
+(5, 21, 'lure', 16, 3, '1-63111001131513010'),
+(5, 22, 'new', NULL, NULL, '1-40130001031300021'),
+(5, 23, 'new', NULL, NULL, '1-20020212011313010'),
+(5, 24, 'new', NULL, NULL, '1-70010513000502100'),
+(6, 1, 'new', NULL, NULL, '1-03040414001211021'),
+(6, 2, 'new', NULL, NULL, '1-73031113040004111'),
+(6, 3, 'new', NULL, NULL, '1-62120511010001111'),
+(6, 4, 'new', NULL, NULL, '1-23021212110000101'),
+(6, 5, 'new', NULL, NULL, '1-01010512100300020'),
+(6, 6, 'lure', 1, 2, '1-03040414001213021'),
+(6, 7, 'repeat', 2, NULL, '1-73031113040004111'),
+(6, 8, 'new', NULL, NULL, '1-22010513141311140'),
+(6, 9, 'new', NULL, NULL, '1-23001211031304041'),
+(6, 10, 'new', NULL, NULL, '1-61001501121002040'),
+(6, 11, 'repeat', 3, NULL, '1-62120511010001111'),
+(6, 12, 'new', NULL, NULL, '1-63111215101302120'),
+(6, 13, 'new', NULL, NULL, '1-72121012100412040'),
+(6, 14, 'lure', 8, 2, '1-22010513141411140'),
+(6, 15, 'repeat', 5, NULL, '1-01010512100300020'),
+(6, 16, 'lure', 4, 3, '1-23021212120000101'),
+(6, 17, 'new', NULL, NULL, '1-70031500011201110'),
+(6, 18, 'repeat', 9, NULL, '1-23001211031304041'),
+(6, 19, 'new', NULL, NULL, '1-70120204031104110'),
+(6, 20, 'lure', 13, 3, '1-72121012140412040'),
+(6, 21, 'repeat', 10, NULL, '1-61001501121002040'),
+(6, 22, 'new', NULL, NULL, '1-00011515040400121'),
+(6, 23, 'lure', 12, 2, '1-63111215101302100'),
+(6, 24, 'new', NULL, NULL, '1-61140503141210020'),
+(7, 1, 'new', NULL, NULL, '1-72110304020301041'),
+(7, 2, 'new', NULL, NULL, '1-00021004131502130'),
+(7, 3, 'new', NULL, NULL, '1-22141210140503101'),
+(7, 4, 'new', NULL, NULL, '1-73010215030113130'),
+(7, 5, 'new', NULL, NULL, '1-02031114000211130'),
+(7, 6, 'new', NULL, NULL, '1-72001400101410111'),
+(7, 7, 'lure', 1, 2, '1-72110304020300041'),
+(7, 8, 'repeat', 2, NULL, '1-00021004131502130'),
+(7, 9, 'new', NULL, NULL, '1-03001312041504120'),
+(7, 10, 'repeat', 3, NULL, '1-22141210140503101'),
+(7, 11, 'new', NULL, NULL, '1-73001503131003030'),
+(7, 12, 'lure', 4, 2, '1-73010215030413130'),
+(7, 13, 'new', NULL, NULL, '1-22111213001203031'),
+(7, 14, 'new', NULL, NULL, '1-72140401041303041'),
+(7, 15, 'lure', 6, 2, '1-72001400101410121'),
+(7, 16, 'new', NULL, NULL, '1-20140315111100001'),
+(7, 17, 'lure', 5, 2, '1-02031114000211110'),
+(7, 18, 'lure', 9, 2, '1-03001312041504130'),
+(7, 19, 'new', NULL, NULL, '1-02101513041103100'),
+(7, 20, 'repeat', 13, NULL, '1-22111213001203031'),
+(7, 21, 'lure', 11, 2, '1-73001503131003020'),
+(7, 22, 'repeat', 16, NULL, '1-20140315111100001'),
+(7, 23, 'new', NULL, NULL, '1-02131403010010001'),
+(7, 24, 'new', NULL, NULL, '1-73041104010311141'),
+(7, 25, 'repeat', 14, NULL, '1-72140401041303041'),
+(7, 26, 'new', NULL, NULL, '1-22000012011003021'),
+(8, 1, 'new', NULL, NULL, '1-73001415041313110'),
+(8, 2, 'new', NULL, NULL, '1-31020200121313031'),
+(8, 3, 'new', NULL, NULL, '1-12030415010501040'),
+(8, 4, 'new', NULL, NULL, '1-72111303010103011'),
+(8, 5, 'new', NULL, NULL, '1-32101115140304121'),
+(8, 6, 'new', NULL, NULL, '1-13141415020003031'),
+(8, 7, 'new', NULL, NULL, '1-70141402020214000'),
+(8, 8, 'lure', 1, 1, '1-73001415040313110'),
+(8, 9, 'repeat', 2, NULL, '1-31020200121313031'),
+(8, 10, 'new', NULL, NULL, '1-30111313110110001'),
+(8, 11, 'lure', 4, 1, '1-72111313010103011'),
+(8, 12, 'new', NULL, NULL, '1-11121511000513101'),
+(8, 13, 'new', NULL, NULL, '1-13041104131203021'),
+(8, 14, 'repeat', 6, NULL, '1-13141415020003031'),
+(8, 15, 'new', NULL, NULL, '1-31140411121504000'),
+(8, 16, 'repeat', 3, NULL, '1-12030415010501040'),
+(8, 17, 'repeat', 5, NULL, '1-32101115140304121'),
+(8, 18, 'lure', 7, 2, '1-70141402020514000'),
+(8, 19, 'lure', 12, 2, '1-11121511000513111'),
+(8, 20, 'lure', 10, 2, '1-30111313110110011'),
+(8, 21, 'new', NULL, NULL, '1-73011413021102101'),
+(8, 22, 'new', NULL, NULL, '1-30011102020514100'),
+(8, 23, 'new', NULL, NULL, '1-12100212111514140'),
+(8, 24, 'lure', 15, 1, '1-31140411121504001'),
+(8, 25, 'repeat', 13, NULL, '1-13041104131203021'),
+(8, 26, 'new', NULL, NULL, '1-31110412100104110'),
+(9, 1, 'new', NULL, NULL, '1-40121214100300110'),
+(9, 2, 'new', NULL, NULL, '1-60141403031113020'),
+(9, 3, 'new', NULL, NULL, '1-43020505010202021'),
+(9, 4, 'new', NULL, NULL, '1-62041402040301110'),
+(9, 5, 'new', NULL, NULL, '1-40010411141110121'),
+(9, 6, 'new', NULL, NULL, '1-63030314031012021'),
+(9, 7, 'new', NULL, NULL, '1-62040513030512111'),
+(9, 8, 'lure', 1, 1, '1-40121214100300111'),
+(9, 9, 'repeat', 2, NULL, '1-60141403031113020'),
+(9, 10, 'new', NULL, NULL, '1-62100210101410120'),
+(9, 11, 'new', NULL, NULL, '1-42131004020111140'),
+(9, 12, 'new', NULL, NULL, '1-62110314110314100'),
+(9, 13, 'repeat', 4, NULL, '1-62041402040301110'),
+(9, 14, 'lure', 6, 2, '1-63030314031412021'),
+(9, 15, 'lure', 3, 1, '1-43020505010202121'),
+(9, 16, 'new', NULL, NULL, '1-41121510010004130'),
+(9, 17, 'lure', 10, 1, '1-62100210100410120'),
+(9, 18, 'new', NULL, NULL, '1-43121412030402141'),
+(9, 19, 'repeat', 5, NULL, '1-40010411141110121'),
+(9, 20, 'repeat', 7, NULL, '1-62040513030512111'),
+(9, 21, 'lure', 11, 2, '1-42131004020111100'),
+(9, 22, 'lure', 12, 1, '1-62110304110314100'),
+(9, 23, 'new', NULL, NULL, '1-41141113021104100'),
+(9, 24, 'new', NULL, NULL, '1-61141204021503111'),
+(9, 25, 'repeat', 18, NULL, '1-43121412030402141'),
+(9, 26, 'new', NULL, NULL, '1-60020104111214110'),
+(9, 27, 'repeat', 16, NULL, '1-41121510010004130'),
+(9, 28, 'new', NULL, NULL, '1-42100201040403031'),
+(10, 1, 'new', NULL, NULL, '1-42040303001112140'),
+(10, 2, 'new', NULL, NULL, '1-02000515121314001'),
+(10, 3, 'new', NULL, NULL, '1-41101005120514041'),
+(10, 4, 'new', NULL, NULL, '1-03001214011004021'),
+(10, 5, 'new', NULL, NULL, '1-42120105041401041'),
+(10, 6, 'new', NULL, NULL, '1-01110404030512140'),
+(10, 7, 'new', NULL, NULL, '1-41040104130013101'),
+(10, 8, 'new', NULL, NULL, '1-43030111121311140'),
+(10, 9, 'lure', 1, 1, '1-42040303001112040'),
+(10, 10, 'repeat', 2, NULL, '1-02000515121314001'),
+(10, 11, 'new', NULL, NULL, '1-41021314031313120'),
+(10, 12, 'lure', 4, 1, '1-03001214111004021'),
+(10, 13, 'repeat', 5, NULL, '1-42120105041401041'),
+(10, 14, 'new', NULL, NULL, '1-01030003131004121'),
+(10, 15, 'lure', 7, 1, '1-41040114130013101'),
+(10, 16, 'new', NULL, NULL, '1-41121405141301130'),
+(10, 17, 'repeat', 3, NULL, '1-41101005120514041'),
+(10, 18, 'new', NULL, NULL, '1-01001503030012101'),
+(10, 19, 'repeat', 6, NULL, '1-01110404030512140'),
+(10, 20, 'repeat', 8, NULL, '1-43030111121311140'),
+(10, 21, 'lure', 11, 1, '1-41020314031313120'),
+(10, 22, 'repeat', 14, NULL, '1-01030003131004121'),
+(10, 23, 'new', NULL, NULL, '1-40020000041514020'),
+(10, 24, 'new', NULL, NULL, '1-00001114000310021'),
+(10, 25, 'lure', 16, 1, '1-41021405141301130'),
+(10, 26, 'new', NULL, NULL, '1-42000000021410041'),
+(10, 27, 'lure', 18, 1, '1-01001503030002101'),
+(10, 28, 'new', NULL, NULL, '1-41020013140203040');
+-- END Lookalikes stream templates
+
+CREATE TABLE la_seed_play (
+    play_id     INT          NOT NULL PRIMARY KEY,
+    session_id  INT          NOT NULL,
+    player_id   INT          NOT NULL,
+    started_at  DATETIME     NOT NULL,
+    play_number TINYINT      NOT NULL,   -- 1 = the player's first Lookalikes play
+    age         SMALLINT     NOT NULL,
+    skill       DOUBLE       NOT NULL,
+    slept       DECIMAL(3,1) NULL,       -- the session's check-in, NULL when it has none
+    stress      TINYINT      NULL,
+    exercised   BOOL         NULL,
+    last_level  TINYINT      NULL        -- the last level attempted
+);
+
+CREATE TABLE la_seed_level (
+    play_id      INT         NOT NULL,
+    level_number TINYINT     NOT NULL,
+    started_at   DATETIME(3) NOT NULL,
+    passed       BOOL        NOT NULL,
+    duration_ms  INT         NOT NULL,
+    error_count  INT         NOT NULL,
+    PRIMARY KEY (play_id, level_number)
+);
+
+CREATE TABLE la_seed_trial (
+    play_id      INT         NOT NULL,
+    level_number TINYINT     NOT NULL,
+    trial_number SMALLINT    NOT NULL,
+    trial_type   VARCHAR(20) NOT NULL,
+    stimulus     VARCHAR(50) NOT NULL,
+    ref_trial    SMALLINT    NULL,
+    similarity   TINYINT     NULL,
+    response     VARCHAR(20) NULL,
+    correct      BOOL        NOT NULL,
+    onset_ms     INT         NOT NULL,
+    rt_ms        INT         NULL,
+    input        VARCHAR(10) NULL,
+    time_limit   INT         NOT NULL,
+    PRIMARY KEY (play_id, level_number, trial_number)
+);
+
+INSERT INTO la_seed_play (play_id, session_id, player_id, started_at, play_number, age, skill, slept, stress, exercised)
+SELECT 1000000 + s.session_id, s.session_id, s.player_id, s.started_at + INTERVAL 50 MINUTE, s.play_number,
+       TIMESTAMPDIFF(YEAR, p.birthday, DATE(s.started_at)),
+       LEAST(1, GREATEST(0, 0.5 + 0.18
+           * SQRT(-2 * LN((CRC32(CONCAT_WS(':', 'la-skill-a', s.player_id)) + 0.5) / 4294967296))
+           * COS(2 * PI() * CRC32(CONCAT_WS(':', 'la-skill-b', s.player_id)) / 4294967296))),
+       ci.hours_slept, ci.stress_level, ci.exercised_today
+FROM (
+    SELECT se.session_id, se.player_id, se.started_at,
+           ROW_NUMBER() OVER (PARTITION BY se.player_id ORDER BY se.started_at, se.session_id) AS play_number
+    FROM session se
+    JOIN player pl ON pl.player_id = se.player_id
+    WHERE (se.session_id > 10000 AND MOD(se.session_id + se.player_id, 2) = 0)
+       OR (pl.username = 'ada_lovelace' AND se.session_id IN (1, 2))
+) s
+JOIN player p ON p.player_id = s.player_id
+LEFT JOIN check_in ci ON ci.session_id = s.session_id
+WHERE s.play_number <= 4;
+
+-- Every trial of all 10 levels for every play; levels after a play's first
+-- failed one are deleted below. Layers: draws -> chosen (the chance of the right
+-- answer) -> answered (the response) -> timed (rt, correct) -> spent (time on
+-- the creature) -> the insert, which adds each trial's onset (the sum of the
+-- earlier ones' spent time).
+INSERT INTO la_seed_trial (play_id, level_number, trial_number, trial_type, stimulus, ref_trial, similarity,
+                           response, correct, onset_ms, rt_ms, input, time_limit)
+WITH draws AS (
+    SELECT p.play_id, p.player_id, p.age, p.skill, p.play_number,
+           COALESCE(p.slept < 6, 0)  AS short_sleep,
+           COALESCE(p.stress - 3, 0) AS stress_off,
+           COALESCE(p.exercised, 0)  AS exercised,
+           t.level_number, t.trial_number, t.trial_type, t.stimulus, t.ref_trial, t.similarity,
+           t.trial_number - t.ref_trial - 1 AS lag_n,
+           tl.setting_value AS time_limit,
+           CRC32(CONCAT_WS(':', 'la-timeout', p.play_id, t.level_number, t.trial_number)) / 4294967296 AS u_timeout,
+           CRC32(CONCAT_WS(':', 'la-answer',  p.play_id, t.level_number, t.trial_number)) / 4294967296 AS u_answer,
+           CRC32(CONCAT_WS(':', 'la-other',   p.play_id, t.level_number, t.trial_number)) / 4294967296 AS u_other,
+           CRC32(CONCAT_WS(':', 'la-rt',      p.play_id, t.level_number, t.trial_number)) / 4294967296 AS u_rt,
+           CRC32(CONCAT_WS(':', 'la-review',  p.play_id, t.level_number, t.trial_number)) / 4294967296 AS u_review
+    FROM la_seed_play p
+    CROSS JOIN la_seed_template t
+    JOIN level_setting tl ON tl.level_id = 500 + t.level_number AND tl.setting_type_id = 2
+),
+chosen AS (
+    SELECT d.*,
+           CASE d.trial_type
+               WHEN 'lure' THEN LEAST(0.98, GREATEST(0.02,
+                   0.90
+                   + CASE d.similarity WHEN 1 THEN -0.24 WHEN 2 THEN -0.09 WHEN 3 THEN 0 WHEN 4 THEN 0.05 ELSE 0.08 END
+                   + CASE d.similarity WHEN 1 THEN 1.0 WHEN 2 THEN 0.8 WHEN 3 THEN 0.6 WHEN 4 THEN 0.4 ELSE 0.2 END
+                     * (-0.008 * GREATEST(0, d.age - 22) - 0.002 * GREATEST(0, d.age - 60))
+                   + 0.15 * (d.skill - 0.5)
+                   - 0.006 * GREATEST(0, d.lag_n - 5)
+                   + 0.02 * LN(d.play_number)
+                   - 0.05 * d.short_sleep
+                   - 0.01 * d.stress_off
+                   + 0.02 * d.exercised))
+               WHEN 'repeat' THEN LEAST(0.995, GREATEST(0.5,
+                   0.985 - 0.003 * GREATEST(0, d.lag_n - 3) + 0.04 * (d.skill - 0.5)))
+           END AS p_right
+    FROM draws d
+),
+answered AS (
+    SELECT c.*,
+           CASE
+               WHEN c.u_timeout < 0.004 + 0.0001 * GREATEST(0, c.age - 20) THEN NULL
+               WHEN c.trial_type = 'lure'
+                   THEN CASE WHEN c.u_answer < c.p_right THEN 'lookalike' WHEN c.u_other < 0.85 THEN 'seen' ELSE 'new' END
+               WHEN c.trial_type = 'repeat'
+                   THEN CASE WHEN c.u_answer < c.p_right THEN 'seen' WHEN c.u_other < 0.70 THEN 'lookalike' ELSE 'new' END
+               ELSE CASE WHEN c.u_answer < 0.01 THEN 'seen' WHEN c.u_answer < 0.03 THEN 'lookalike' ELSE 'new' END
+           END AS response
+    FROM chosen c
+),
+timed AS (
+    SELECT a.*,
+           IF(a.response IS NULL, NULL, ROUND(650 + 6 * (a.age - 20) + 300 * a.u_rt)) AS rt_ms,
+           (a.response <=> CASE a.trial_type WHEN 'lure' THEN 'lookalike' WHEN 'repeat' THEN 'seen' ELSE 'new' END) AS correct
+    FROM answered a
+),
+spent AS (
+    -- ms from this creature's onset to the next one: a correct answer stays up
+    -- for at least 1000 ms, then a 250 ms stamp-and-gap; a slip waits on the
+    -- review card for 2-4 s.
+    SELECT m.*,
+           IF(m.correct,
+              GREATEST(m.rt_ms + 250, 1000) + 250,
+              IF(m.response IS NULL, m.time_limit, m.rt_ms) + 2000 + ROUND(2000 * m.u_review) + 250) AS cycle_ms
+    FROM timed m
+)
+SELECT x.play_id, x.level_number, x.trial_number, x.trial_type, x.stimulus, x.ref_trial, x.similarity,
+       x.response, x.correct,
+       COALESCE(SUM(x.cycle_ms) OVER (PARTITION BY x.play_id, x.level_number ORDER BY x.trial_number
+                                      ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING), 0),
+       x.rt_ms,
+       IF(x.response IS NULL, NULL, ELT(1 + MOD(x.player_id, 4), 'key', 'key', 'click', 'tap')),
+       x.time_limit
+FROM spent x;
+
+-- One row per play and level: errors are the incorrect trials, the duration is
+-- the answering time with each timeout counted as the full window. Each level
+-- starts 150 s after the previous one.
+INSERT INTO la_seed_level (play_id, level_number, started_at, passed, duration_ms, error_count)
+SELECT t.play_id, t.level_number,
+       p.started_at + INTERVAL (t.level_number * 150) SECOND
+                    + INTERVAL (MOD(t.play_id * 37 + t.level_number * 11, 1000) * 1000) MICROSECOND,
+       SUM(NOT t.correct) <= ms.setting_value,
+       SUM(IF(t.response IS NULL, t.time_limit, t.rt_ms)),
+       SUM(NOT t.correct)
+FROM la_seed_trial t
+JOIN la_seed_play p ON p.play_id = t.play_id
+JOIN level_setting ms ON ms.level_id = 500 + t.level_number AND ms.setting_type_id = 4
+GROUP BY t.play_id, t.level_number, p.started_at, ms.setting_value;
+
+-- Keep levels up to and including the first failed one (all 10 if none failed).
+UPDATE la_seed_play p
+SET p.last_level = COALESCE((SELECT MIN(l.level_number) FROM la_seed_level l
+                             WHERE l.play_id = p.play_id AND NOT l.passed), 10);
+
+DELETE t FROM la_seed_trial t
+JOIN la_seed_play p ON p.play_id = t.play_id
+WHERE t.level_number > p.last_level;
+
+DELETE l FROM la_seed_level l
+JOIN la_seed_play p ON p.play_id = l.play_id
+WHERE l.level_number > p.last_level;
+
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
+SELECT p.play_id, p.session_id, 50, p.started_at, p.started_at + INTERVAL (p.last_level * 150 + 120) SECOND
+FROM la_seed_play p;
+
+-- A session ends a minute after its Lookalikes play does (it was 35 minutes long
+-- before, and the play starts 50 minutes in).
+UPDATE session se
+JOIN game_play gp ON gp.session_id = se.session_id AND gp.game_id = 50
+SET se.ended_at = GREATEST(COALESCE(se.ended_at, gp.finished_at), gp.finished_at + INTERVAL 1 MINUTE);
+
+INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count)
+SELECT l.play_id, 500 + l.level_number, l.started_at, l.passed, l.duration_ms, l.error_count
+FROM la_seed_level l
+ORDER BY l.play_id, l.level_number;
+
+INSERT INTO trial (attempt_id, trial_number, trial_type, stimulus, ref_trial, similarity, response, correct,
+                   onset_ms, rt_ms, input)
+SELECT la.attempt_id, t.trial_number, t.trial_type, t.stimulus, t.ref_trial, t.similarity, t.response, t.correct,
+       t.onset_ms, t.rt_ms, t.input
+FROM la_seed_trial t
+JOIN level_attempt la ON la.play_id = t.play_id AND la.level_id = 500 + t.level_number
+ORDER BY la.attempt_id, t.trial_number;
+
+DROP TABLE la_seed_trial, la_seed_level, la_seed_play, la_seed_template;

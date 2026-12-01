@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 
@@ -7,9 +7,16 @@ import RequireLogin from './components/RequireLogin.jsx';
 import { CurrentPlayerProvider } from './context/CurrentPlayerContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DriftGamePage from './pages/DriftGamePage.jsx';
+import LookalikesPage from './pages/LookalikesPage.jsx';
 import PlayerStatsPage from './pages/PlayerStatsPage.jsx';
 import QuickMatchPage from './pages/QuickMatchPage.jsx';
 import './styles.css';
+
+// Dev server only: generated Lookalikes creatures and their lookalikes, for checking the art. A
+// production build drops it, chunk and all.
+const CreatureGallery = import.meta.env.DEV
+  ? lazy(() => import('./games/lookalikes/CreatureGallery.jsx'))
+  : null;
 
 // Gameplay and stats use the logged-in player held by CurrentPlayerProvider.
 ReactDOM.createRoot(document.getElementById('root')).render(
@@ -37,6 +44,22 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                 <RequireLogin>{(playerId) => <DriftGamePage playerId={playerId} />}</RequireLogin>
               }
             />
+            <Route
+              path="/lookalikes/*"
+              element={
+                <RequireLogin>{(playerId) => <LookalikesPage playerId={playerId} />}</RequireLogin>
+              }
+            />
+            {CreatureGallery && (
+              <Route
+                path="/dev/lookalikes-gallery"
+                element={
+                  <Suspense fallback={<p>Loading the creature gallery…</p>}>
+                    <CreatureGallery />
+                  </Suspense>
+                }
+              />
+            )}
             <Route path="*" element={<Navigate to="/stats" replace />} />
           </Route>
         </Routes>
