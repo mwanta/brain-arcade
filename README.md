@@ -27,6 +27,7 @@ frontend/src/
 
 1. **Credentials:** `cp backend/.env.example backend/.env` and set `DB_PASSWORD` (and `DB_USER` if not root).
 2. **Database:** `./scripts/db_rebuild.sh` drops and recreates `brain_arcade` from `schema.sql` + `seed.sql`.
+   - For a demo, log in as `maya_chen`: her seeded history fills every section of the stats page. `seed.sql` describes her and the other demo players (`leo_martins`, `omar_haddad`, `priya_nair`).
    - Back up: `./scripts/db_backup.sh` writes `backend/database/backups/brain_arcade_<timestamp>.sql`
    - Restore a backup: `./scripts/db_rebuild.sh backend/database/backups/<file>.sql`
 3. **Backend** (port 5001):
