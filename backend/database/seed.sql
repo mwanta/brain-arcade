@@ -8,6 +8,13 @@ INSERT INTO player (username, birthday, gender, occupation, education_level) VAL
     ('sam_rivera',    '2001-03-15', 'non_binary',        'student',    'some_college'),
     ('casual_player', '2006-05-10', 'prefer_not_to_say', NULL,         NULL);
 
+-- used later to generate realistic demo data for the cohort stats queries, so the cohort has enough players to compare.
+INSERT INTO player (player_id, username, birthday, gender, occupation, education_level) VALUES
+    (201, 'maya_chen',   '1998-04-17', 'female', 'healthcare', 'bachelor'),
+    (202, 'leo_martins', '2005-09-02', 'male',   'student',    'some_college'),
+    (203, 'omar_haddad', '1957-02-11', 'male',   'retired',    'master'),
+    (204, 'priya_nair',  '1985-07-08', 'female', 'business',   'master');
+
 -- ---- game catalog -----------------------------------------------------------
 INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (1, 'memory',                'Holding and recalling information over short periods.'),
@@ -124,109 +131,7 @@ INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, e
     -- play 5: Drift in progress, passed level 1 so far -> score 1
     (5, 9,  '2026-11-03 08:01:05.000', TRUE,  9400, 0);
 
--- ============================================================================
--- Simulated players, so the cohort stats queries have enough data to compare.
--- Arithmetic on the row number (MOD, DIV) stands in for randomness, so every
--- rebuild produces the same data. IDs are derived rather than auto-assigned:
---   player_id  = 100 + i                          (101-180)
---   session_id = player_id * 100 + session number (10101-18008)
---   play_id    = session_id * 10 + game_id
--- Birthdays fall between 1953 and 2008, so no simulated player is in the
--- 90-99 age group that the stats store tests use.
--- ============================================================================
-
-INSERT INTO player (player_id, username, birthday, gender, occupation, education_level)
-WITH RECURSIVE n AS (
-    SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 80
-),
-aged AS (
-    SELECT i, birthday, TIMESTAMPDIFF(YEAR, birthday, '2026-11-01') AS age
-    FROM (SELECT i, DATE_SUB('2008-06-01', INTERVAL MOD(i * 2477, 20000) DAY) AS birthday FROM n) b
-)
-SELECT 100 + i,
-       CONCAT('sim_player_', LPAD(i, 3, '0')),
-       birthday,
-       ELT(1 + MOD(i * 7 + i DIV 9, 9),
-           'female', 'male', 'female', 'male', 'female', 'male', 'non_binary', 'other', 'prefer_not_to_say'),
-       CASE
-           WHEN age < 23 AND MOD(i, 4) <> 0 THEN 'student'
-           WHEN age >= 65 AND MOD(i, 3) <> 0 THEN 'retired'
-           ELSE ELT(1 + MOD(i * 5 + i DIV 3, 9), 'technology', 'healthcare', 'education', 'business',
-                    'trades', 'arts_media', 'service', 'unemployed', 'other')
-       END,
-       CASE
-           WHEN MOD(i, 13) = 0 THEN NULL
-           WHEN age < 20 THEN ELT(1 + MOD(i, 2), 'high_school', 'less_than_high_school')
-           WHEN age < 23 THEN ELT(1 + MOD(i, 3), 'high_school', 'some_college', 'some_college')
-           ELSE ELT(1 + MOD(i * 3 + i DIV 4, 7), 'less_than_high_school', 'high_school', 'some_college',
-                    'associate', 'bachelor', 'master', 'doctorate')
-       END
-FROM aged;
-
--- 2 to 8 sessions each, spread over September and October 2026.
-INSERT INTO session (session_id, player_id, started_at, ended_at)
-SELECT session_id, player_id, started_at, started_at + INTERVAL 35 MINUTE
-FROM (
-    WITH RECURSIVE n AS (SELECT 1 AS s UNION ALL SELECT s + 1 FROM n WHERE s < 8)
-    SELECT p.player_id * 100 + n.s AS session_id,
-           p.player_id,
-           TIMESTAMP('2026-09-01 07:00:00')
-               + INTERVAL (n.s * 6 + MOD(p.player_id, 5)) DAY
-               + INTERVAL MOD(p.player_id * 13 + n.s * 7, 15) HOUR AS started_at
-    FROM player p
-    JOIN n ON n.s <= 2 + MOD(p.player_id * 3, 7)
-    WHERE p.player_id > 100
-) planned;
-
--- About 4 in 5 sessions start with a check-in.
-INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, exercised_today)
-SELECT session_id,
-       4.5 + MOD(session_id * 7, 9) * 0.5,
-       MOD(session_id * 3, 5),
-       1 + MOD(session_id * 11 + session_id DIV 100, 5),
-       MOD(session_id + session_id DIV 100, 3) = 0
-FROM session
-WHERE session_id > 10000 AND MOD(session_id * 7 + session_id DIV 100, 5) <> 0;
-
--- Only the implemented games, Quick Match (3) and Drift (4). Most sessions play
--- both; the rest play one of them.
-INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
-SELECT se.session_id * 10 + g.game_id,
-       se.session_id,
-       g.game_id,
-       se.started_at + INTERVAL ((g.game_id - 2) * 12) MINUTE,
-       se.started_at + INTERVAL ((g.game_id - 2) * 12 + 10) MINUTE
-FROM session se
-JOIN game g ON g.game_id IN (3, 4)
-WHERE se.session_id > 10000
-  AND MOD(se.session_id + g.game_id * (1 + MOD(se.player_id, 3)), 5) <> 0;
-
--- ============================================================================
--- Demo players: four people with hand-written sessions, check-ins and scores,
--- each telling one story the stats page and demo_queries.sql can show.
---   201 maya_chen    28, healthcare. Log in as her for the stats page: a
---                    check-in every session, covering every sleep, caffeine,
---                    stress and exercise bucket. Improves from level 2-3 to 8,
---                    dipping after short, stressed nights.
---   202 leo_martins  21, student. Well rested and the strongest player on both games.
---   203 omar_haddad  69, retired. Strong at Drift but slower at Quick Match,
---                    the processing-speed game that declines with age.
---   204 priya_nair   41, business. A short sleeper: on under 6 hours she
---                    holds up with a coffee or two and slumps without one.
--- Each has 10 sessions, playing both games, so the stats page's learning curve
--- (10 plays) has peers at every point; simulated players stop at 8.
--- The level attempts behind each score are generated with the simulated
--- players' below, so their durations and errors follow the same rules.
--- IDs follow the simulated scheme (session = player * 100 + n, play =
--- session * 10 + game).
--- ============================================================================
-
-INSERT INTO player (player_id, username, birthday, gender, occupation, education_level) VALUES
-    (201, 'maya_chen',   '1998-04-17', 'female', 'healthcare', 'bachelor'),
-    (202, 'leo_martins', '2005-09-02', 'male',   'student',    'some_college'),
-    (203, 'omar_haddad', '1957-02-11', 'male',   'retired',    'master'),
-    (204, 'priya_nair',  '1985-07-08', 'female', 'business',   'master');
-
+-- Demo players' sessions (see the players section above).
 -- One row per session: its check-in and the score on each game (NULL = not
 -- played). Dropped at the end of this file.
 CREATE TEMPORARY TABLE demo_session (
@@ -305,6 +210,84 @@ SELECT ds.session_id * 10 + g.game_id,
 FROM demo_session ds
 JOIN game g ON (g.game_id = 3 AND ds.qm_score IS NOT NULL)
             OR (g.game_id = 4 AND ds.drift_score IS NOT NULL);
+
+-- ============================================================================
+-- Simulated players, so the cohort stats queries have enough data to compare.
+-- Arithmetic on the row number (MOD, DIV) stands in for randomness, so every
+-- rebuild produces the same data. IDs are derived rather than auto-assigned:
+--   player_id  = 100 + i                          (101-180)
+--   session_id = player_id * 100 + session number (10101-18008)
+--   play_id    = session_id * 10 + game_id
+-- The inserts below only generate rows in these ranges, so they leave the
+-- demo players (201-204) alone. Birthdays fall between 1953 and 2008, so no
+-- simulated player is in the 90-99 age group that the stats store tests use.
+-- ============================================================================
+
+INSERT INTO player (player_id, username, birthday, gender, occupation, education_level)
+WITH RECURSIVE n AS (
+    SELECT 1 AS i UNION ALL SELECT i + 1 FROM n WHERE i < 80
+),
+aged AS (
+    SELECT i, birthday, TIMESTAMPDIFF(YEAR, birthday, '2026-11-01') AS age
+    FROM (SELECT i, DATE_SUB('2008-06-01', INTERVAL MOD(i * 2477, 20000) DAY) AS birthday FROM n) b
+)
+SELECT 100 + i,
+       CONCAT('sim_player_', LPAD(i, 3, '0')),
+       birthday,
+       ELT(1 + MOD(i * 7 + i DIV 9, 9),
+           'female', 'male', 'female', 'male', 'female', 'male', 'non_binary', 'other', 'prefer_not_to_say'),
+       CASE
+           WHEN age < 23 AND MOD(i, 4) <> 0 THEN 'student'
+           WHEN age >= 65 AND MOD(i, 3) <> 0 THEN 'retired'
+           ELSE ELT(1 + MOD(i * 5 + i DIV 3, 9), 'technology', 'healthcare', 'education', 'business',
+                    'trades', 'arts_media', 'service', 'unemployed', 'other')
+       END,
+       CASE
+           WHEN MOD(i, 13) = 0 THEN NULL
+           WHEN age < 20 THEN ELT(1 + MOD(i, 2), 'high_school', 'less_than_high_school')
+           WHEN age < 23 THEN ELT(1 + MOD(i, 3), 'high_school', 'some_college', 'some_college')
+           ELSE ELT(1 + MOD(i * 3 + i DIV 4, 7), 'less_than_high_school', 'high_school', 'some_college',
+                    'associate', 'bachelor', 'master', 'doctorate')
+       END
+FROM aged;
+
+-- 2 to 8 sessions each, spread over September and October 2026.
+INSERT INTO session (session_id, player_id, started_at, ended_at)
+SELECT session_id, player_id, started_at, started_at + INTERVAL 35 MINUTE
+FROM (
+    WITH RECURSIVE n AS (SELECT 1 AS s UNION ALL SELECT s + 1 FROM n WHERE s < 8)
+    SELECT p.player_id * 100 + n.s AS session_id,
+           p.player_id,
+           TIMESTAMP('2026-09-01 07:00:00')
+               + INTERVAL (n.s * 6 + MOD(p.player_id, 5)) DAY
+               + INTERVAL MOD(p.player_id * 13 + n.s * 7, 15) HOUR AS started_at
+    FROM player p
+    JOIN n ON n.s <= 2 + MOD(p.player_id * 3, 7)
+    WHERE p.player_id BETWEEN 101 AND 199
+) planned;
+
+-- About 4 in 5 sessions start with a check-in.
+INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, exercised_today)
+SELECT session_id,
+       4.5 + MOD(session_id * 7, 9) * 0.5,
+       MOD(session_id * 3, 5),
+       1 + MOD(session_id * 11 + session_id DIV 100, 5),
+       MOD(session_id + session_id DIV 100, 3) = 0
+FROM session
+WHERE session_id BETWEEN 10000 AND 19999 AND MOD(session_id * 7 + session_id DIV 100, 5) <> 0;
+
+-- Only the implemented games, Quick Match (3) and Drift (4). Most sessions play
+-- both; the rest play one of them.
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
+SELECT se.session_id * 10 + g.game_id,
+       se.session_id,
+       g.game_id,
+       se.started_at + INTERVAL ((g.game_id - 2) * 12) MINUTE,
+       se.started_at + INTERVAL ((g.game_id - 2) * 12 + 10) MINUTE
+FROM session se
+JOIN game g ON g.game_id IN (3, 4)
+WHERE se.session_id BETWEEN 10000 AND 19999
+  AND MOD(se.session_id + g.game_id * (1 + MOD(se.player_id, 3)), 5) <> 0;
 
 -- Each play passes levels 1..score and fails the next one (if there is one).
 -- A demo player's score is the one written in demo_session. Otherwise it
