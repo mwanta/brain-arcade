@@ -51,7 +51,12 @@ export default function PlayerForm({ initialValues = EMPTY, submitLabel, onSubmi
       )}
 
       <label>
-        Username
+        <span>
+          Username{' '}
+          <span className="required-mark" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           name="username"
           value={values.username}
@@ -63,7 +68,12 @@ export default function PlayerForm({ initialValues = EMPTY, submitLabel, onSubmi
       </label>
 
       <label>
-        Birthday
+        <span>
+          Birthday{' '}
+          <span className="required-mark" aria-hidden="true">
+            *
+          </span>
+        </span>
         <input
           type="date"
           name="birthday"
