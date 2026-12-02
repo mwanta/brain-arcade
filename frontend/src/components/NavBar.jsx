@@ -19,6 +19,7 @@ export default function NavBar() {
           <NavLink to="/games/quick-match">Quick Match</NavLink>
           <NavLink to="/games/matrix">Matrix</NavLink>
           <NavLink to="/games/signal-lights">Signal Lights</NavLink>
+          <NavLink to="/lookalikes">Lookalikes</NavLink>
           <NavLink to="/stats">Stats</NavLink>
         </nav>
       )}

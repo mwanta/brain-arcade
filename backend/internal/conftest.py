@@ -12,11 +12,13 @@ from internal.data.game_store.fake_game_store import FakeGameStore
 from internal.data.level_attempt_store.fake_level_attempt_store import FakeLevelAttemptStore
 from internal.data.level_setting_store.fake_level_setting_store import FakeLevelSettingStore
 from internal.data.level_store.fake_level_store import FakeLevelStore
+from internal.data.memory_stats_store.fake_memory_stats_store import FakeMemoryStatsStore
 from internal.data.player_store.fake_player_store import FakePlayerStore
 from internal.data.repository import Repository
 from internal.data.session_store.fake_session_store import FakeSessionStore
 from internal.data.setting_type_store.fake_setting_type_store import FakeSettingTypeStore
 from internal.data.stats_store.fake_stats_store import FakeStatsStore
+from internal.data.trial_store.fake_trial_store import FakeTrialStore
 from internal.models.cognitive_domain import CognitiveDomain
 from internal.models.game import Game, Level, LevelSetting
 from internal.models.player import CreatePlayerRequest
@@ -42,18 +44,21 @@ LEVEL_SETTINGS = {
 @pytest.fixture
 def fake_repo():
     """Repository of fakes with the catalog above and one player (player_id 1)."""
+    attempts = FakeLevelAttemptStore()
     repo = Repository(
         player_store=FakePlayerStore(),
         session_store=FakeSessionStore(),
         check_in_store=FakeCheckInStore(),
         game_play_store=FakeGamePlayStore(),
-        level_attempt_store=FakeLevelAttemptStore(),
+        level_attempt_store=attempts,
+        trial_store=FakeTrialStore(attempts),
         cognitive_domain_store=FakeCognitiveDomainStore(DOMAINS),
         game_store=FakeGameStore(GAMES),
         level_store=FakeLevelStore(LEVELS),
         level_setting_store=FakeLevelSettingStore(LEVEL_SETTINGS),
         setting_type_store=FakeSettingTypeStore(SETTING_TYPES),
         stats_store=FakeStatsStore(),
+        memory_stats_store=FakeMemoryStatsStore(),
     )
     repo.player_store.create(CreatePlayerRequest("ada", date(1995, 12, 10)))
     return repo

@@ -160,6 +160,43 @@ buttons, and players who ask their system for reduced motion see it without the 
 Level 1 allows two errors, the others one. A wrong answer or timeout counts once.
 `duration_ms` and `error_count` are recorded the same way as Quick Match.
 
+## Lookalikes (memory)
+
+Lookalikes (`frontend/src/games/lookalikes/`, page in `frontend/src/pages/LookalikesPage.jsx`) is a recognition-memory game in the *memory* domain, with an original set of creatures. It is mounted at `/lookalikes` (landing page, how to play, best score, memory-age card), `/lookalikes/play`, `/lookalikes/tutorial` and `/lookalikes/practice`, needs login, and has the same optional check-in as the other games.
+
+**Playing.** Creatures appear one at a time. For each one press **New** (not seen before), **Seen** (an exact repeat of an earlier creature) or **Lookalike** (a near-twin of an earlier one: one to three parts changed, never the colour). Keys `1/2/3` or `N/L/S` work, and so do the buttons. A level is 20-28 creatures; a wrong answer or a timeout is a *slip*, and a level allows 3 (4 on level 3). When the slips pass that the level is marked missed, but it is still played to the end, because every answer feeds the memory reading. The run ends after the first missed level. The score is the last level passed. Practice mode is untimed, gives feedback after every answer and is never saved.
+
+**Levels** (from the catalog: `GET /api/games/:id`; the frontend finds the game by the name `Lookalikes` and reads every value below, so nothing is hard-coded):
+
+| Level | trial_count | repeat_count | lure_count | lag_min | lag_max | lure_bin_min | lure_bin_max | close_lure_count | family_count | time_limit (ms) | max_errors |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 20 | 4 | 4 | 2 | 5 | 5 | 5 | 4 | 6 | 4000 | 3 |
+| 2 | 20 | 4 | 4 | 2 | 6 | 4 | 5 | 2 | 6 | 4000 | 3 |
+| 3 | 22 | 4 | 5 | 3 | 8 | 4 | 4 | 5 | 5 | 3500 | 3 |
+| 4 | 22 | 4 | 5 | 3 | 9 | 3 | 4 | 2 | 5 | 3500 | 3 |
+| 5 | 24 | 5 | 5 | 4 | 10 | 3 | 3 | 5 | 4 | 3500 | 3 |
+| 6 | 24 | 5 | 5 | 4 | 12 | 2 | 3 | 3 | 4 | 3500 | 3 |
+| 7 | 26 | 5 | 6 | 5 | 13 | 2 | 2 | 6 | 3 | 3500 | 3 |
+| 8 | 26 | 5 | 6 | 6 | 15 | 1 | 2 | 3 | 3 | 3500 | 3 |
+| 9 | 28 | 6 | 6 | 6 | 16 | 1 | 2 | 4 | 2 | 3500 | 3 |
+| 10 | 28 | 6 | 6 | 7 | 18 | 1 | 1 | 6 | 2 | 3500 | 3 |
+
+`lag` is the number of creatures between a creature and its repeat or lookalike (`trial_number - ref_trial - 1`) and is drawn from `lag_min`-`lag_max`; the first `lag_min` creatures are all new (the opening). A lookalike's *bin* is how close it is to its source, from 1 (nearly identical) to 5 (clearly different); `close_lure_count` lookalikes use `lure_bin_min`, the rest `lure_bin_max`. Every level also has 4 *foils*, new creatures that never come back (`trial_count - 2 * (repeat_count + lure_count)`). `time_limit` is the answer window per creature.
+
+**What is saved.** One `game_play` per run and one `level_attempt` per level played (`error_count` = slips, `duration_ms` = answering time with each timeout counted as the full window), plus one `trial` row per creature, posted when the level ends through `POST /api/game-plays/:id/attempts/:attempt_id/trials`. Saving is retry-safe: the page reads the attempts back before posting again, and a trial resend that is identical returns 200.
+
+**Scores** (per level attempt and per play, from the `recognition_attempt_score` and `recognition_play_score` views). Rates use answered trials only; timeouts are counted separately. "Eligible new" means a new creature after the level's opening (`trial_number > lag_min`).
+
+- `REC = p(seen | repeat) - p(seen | eligible new)`: plain recognition.
+- `LDI = p(lookalike | lookalike trial) - p(lookalike | eligible new)`: the lure discrimination index, the detail-memory score. `rec_all` and `ldi_all` use every new creature instead.
+- `bias = p(lookalike | repeat) - p(lookalike | new)`: a tendency to call everything a lookalike.
+
+Play totals are sums of the counts across the play's levels, with the rates recomputed from the sums.
+
+**Memory age** (`GET /api/players/:id/stats/memory-age`, shown on the Lookalikes page and summary). Each lookalike answer is modelled as a Rasch-type logistic: `P(lookalike) = sigmoid(ability - difficulty)`, where the difficulty of each cell (bin 1-5 by lag band 2-5, 6-10, 11-18) comes from the other players' answers. A play's *detail ability* is its maximum-a-posteriori estimate (prior `N(0, 1.5^2)`), turned into a *detail score* `s` = the chance of catching a medium lookalike. The norm is a quadratic (or, if it would not decline, a straight line) fit of `s` on age over every other player's first three valid plays, after removing a practice effect. The memory age is the age at which that curve equals the player's mean `s` over their last five valid plays within 180 days, with an 80% range; below the curve's value at 22 it reads "22 or younger", and it is clamped to the norm's oldest age. A play is excluded as *invalid* when REC < 0.40, bias is high (> 0.30, or more than 25% lookalike answers to new creatures), more than 15% of trials timed out, or it has fewer than 10 answered lookalikes. Sleep under 6 hours, stress 4 or more and 3 or more caffeinated drinks are shown as context. Limits: this is an estimate from a game for tracking your own trends, **not a medical or diagnostic test**. The norm is provisional: it has no clinical validation, and the seeded plays are simulated from `frontend/src/games/lookalikes/responseModel.json`, a literature-shaped model rather than measured data. A single play swings with sleep, stress and focus, so the status is `provisional` until 3 valid plays and `norms_not_ready` until 20 other players have valid plays.
+
+**Catalog script.** `backend/database/lookalikes_catalog.sql` adds the `trial` table, the `rate_difference` function, the two recognition views and the Lookalikes catalog (game, setting types `repeat_count` ... `family_count`, 10 levels and their settings) to an existing database, with `mysql brain_arcade < backend/database/lookalikes_catalog.sql`. It can be run again safely, resolves ids by name, and never changes shared rows (the memory domain and `time_limit`, `max_errors` and `trial_count` are only added when missing). Its schema block and level table are copies of the marked blocks in `schema.sql` and `seed.sql`; CI diffs them and checks that the script gives the same catalog as `seed.sql`. `seed.sql` also holds simulated Lookalikes plays (play ids `1000000 + session_id`) for about half of the simulated players' sessions, so the memory-age norm has data.
+
 ## API
 
 Errors return `{error, details}` with 400 (validation), 404 (not found) or 409 (conflict, e.g. username taken or session already ended). Times are ISO 8601. Frontend wrappers for every endpoint are in `frontend/src/api/`.
@@ -206,6 +243,15 @@ Errors return `{error, details}` with 400 (validation), 404 (not found) or 409 (
 | GET | /api/sessions/:id/game-plays | |
 | POST | /api/game-plays/:id/attempts | `{level_id, passed, duration_ms?, error_count?, started_at?}`; level must belong to the play's game; play must not be finished. The game decides `passed` from the level's settings. |
 | GET | /api/game-plays/:id/attempts | in attempt order |
+
+**Lookalikes** (trials and memory age)
+
+| Method | Path | Body / notes |
+|---|---|---|
+| POST | /api/game-plays/:play_id/attempts/:attempt_id/trials | `{trials: [{trial_number, trial_type, stimulus, ref_trial?, similarity?, response?, correct, onset_ms, rt_ms?, input?}, ...]}` for one whole level. 201 with the rows, or 200 for an identical resend. 409 if different trials are already stored, the play is finished, or the incorrect rows differ from the attempt's `error_count`; 404 if the attempt is not in that play; 400 on validation errors (rows numbered 1..N, `ref_trial` pointing to an earlier new row, `similarity` 1-5 on lookalike trials only, `correct` matching the response, `rt_ms` null exactly on a timeout). |
+| GET | /api/game-plays/:play_id/attempts/:attempt_id/trials | the rows in `trial_number` order, each with its derived `lag` |
+| GET | /api/game-plays/:id/recognition | the play's `rec`, `ldi`, `rec_all`, `ldi_all`, `bias` and counts, per level, per lookalike bin and per lag band |
+| GET | /api/players/:id/stats/memory-age?game_id=N | the player's memory-age reading (status, estimate and 80% range, gap to real age, detail score, latest play, change, trend, history, check-in effects) and the norm it was read against; see the Lookalikes section |
 
 **Stats** (only finished plays count). All take optional `?from=YYYY-MM-DD&to=YYYY-MM-DD&game_id=N`; `to` includes that whole day.
 
