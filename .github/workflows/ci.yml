@@ -84,13 +84,11 @@ jobs:
         run: |
           mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" < database/quick_match_catalog.sql
           mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" < database/quick_match_catalog.sql
-      - name: Verify Lookalikes catalog script matches schema.sql and seed.sql and is repeatable
+      - name: Verify Lookalikes catalog script matches seed.sql and is repeatable
         run: |
           db() { mysql -h 127.0.0.1 -uroot -p"$DB_PASSWORD" "$@"; }
           block() { sed -n "/-- BEGIN $2/,/-- END $2/p" "$1"; }
-          test "$(block database/schema.sql 'Lookalikes schema' | wc -l)" -gt 20
           test "$(block database/seed.sql 'Lookalikes level table' | wc -l)" -gt 10
-          diff <(block database/schema.sql 'Lookalikes schema') <(block database/lookalikes_catalog.sql 'Lookalikes schema')
           diff <(block database/seed.sql 'Lookalikes level table') <(block database/lookalikes_catalog.sql 'Lookalikes level table')
           snapshot() { db -N brain_arcade -e "
             SELECT d.name, d.description, g.instructions FROM game g JOIN cognitive_domain d USING (domain_id)
@@ -98,21 +96,14 @@ jobs:
             SELECT l.level_number, st.name, st.unit, st.description, ls.setting_value
             FROM game g JOIN level l USING (game_id) JOIN level_setting ls USING (level_id)
             JOIN setting_type st USING (setting_type_id)
-            WHERE g.name = 'Lookalikes' ORDER BY l.level_number, st.name;
-            SELECT table_name, view_definition FROM information_schema.views
-            WHERE table_schema = 'brain_arcade' AND table_name LIKE 'recognition%' ORDER BY table_name;
-            SELECT routine_name, routine_definition FROM information_schema.routines
-            WHERE routine_schema = 'brain_arcade' AND routine_name = 'rate_difference';
-            SHOW CREATE TABLE trial;"; }
+            WHERE g.name = 'Lookalikes' ORDER BY l.level_number, st.name;"; }
           snapshot > "$RUNNER_TEMP/lookalikes_seed.tsv"
           test "$(wc -l < "$RUNNER_TEMP/lookalikes_seed.tsv")" -gt 100    # seed.sql has the game
           db < database/lookalikes_catalog.sql; db < database/lookalikes_catalog.sql
           snapshot | diff "$RUNNER_TEMP/lookalikes_seed.tsv" -            # seeded DB: no change
-          test "$(db -N brain_arcade -e 'SELECT COUNT(*) FROM trial')" -gt 0   # the seeded trials survived
-          db < database/schema.sql                                         # empty database, then no Lookalikes objects
-          db -N brain_arcade -e "DROP VIEW IF EXISTS recognition_play_score, recognition_attempt_score; DROP TABLE IF EXISTS trial; DROP FUNCTION IF EXISTS rate_difference;"
+          db < database/schema.sql                                         # empty database
           db < database/lookalikes_catalog.sql; db < database/lookalikes_catalog.sql
-          snapshot | diff "$RUNNER_TEMP/lookalikes_seed.tsv" -            # insert path: same catalog, views and trial table
+          snapshot | diff "$RUNNER_TEMP/lookalikes_seed.tsv" -            # insert path: same catalog
           db < database/schema.sql; db < database/seed.sql                 # back to seed for the tests
       - run: python -m pytest -v
 

@@ -1,6 +1,6 @@
 {
   "version": "la-response-0.2",
-  "note": "Simulated-player answer model shared by observer.js, backend pytest (memory-age recovery) and the seed.sql mock answers. Literature-shaped: detail memory (lure discrimination) falls with age, most for the most similar lookalikes, while plain recognition does not. Not fitted to lab data; calibrated so a typical 25-year-old passes L1 about 98% and L10 about 31% with 2 slips allowed.",
+  "note": "Simulated-player answer model used by observer.js to calibrate the levels. Literature-shaped: detail memory (lure discrimination) falls with age, most for the most similar lookalikes, while plain recognition does not. Not fitted to lab data; calibrated so a typical 25-year-old passes L1 about 98% and L10 about 31% with 2 slips allowed.",
   "lure": {
     "base": 0.9,
     "binOffset": { "1": -0.24, "2": -0.09, "3": 0.0, "4": 0.05, "5": 0.08 },

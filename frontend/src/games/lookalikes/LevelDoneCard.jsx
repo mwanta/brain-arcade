@@ -67,7 +67,7 @@ function headline(entry, isLast) {
 function cheer(entry, stats) {
   const spare = entry.maxErrors - entry.slips;
   if (!entry.passed) {
-    return `${entry.slips} slips this time, ${entry.maxErrors} are allowed. Every answer still counts toward your memory reading.`;
+    return `${entry.slips} slips this time, ${entry.maxErrors} are allowed.`;
   }
   if (entry.slips === 0) return 'Not a single slip. Sharp eyes!';
   if (stats.lureByBin.every((b) => b.caught === b.total)) {

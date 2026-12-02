@@ -11,7 +11,7 @@ def client(fake_repo):
 def test_catalog_lists(client):
     assert len(client.get("/api/domains").get_json()) == 2
     assert client.get("/api/setting-types").get_json()[0]["unit"] == "errors"
-    assert [g["name"] for g in client.get("/api/games").get_json()] == ["Odd One Out", "Sequence Recall"]
+    assert [g["name"] for g in client.get("/api/games").get_json()] == ["Flexibility", "Sequence Recall"]
 
 
 def test_get_game(client):

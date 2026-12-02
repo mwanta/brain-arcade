@@ -35,7 +35,6 @@ export const THIRD_SHARE = [0.3, 0.6];
 // Each such first appearance is a new item with no same-family creature before it, so this is
 // capped to keep the family-balance rule (see streamChecks).
 export const FAMILY_INTRO_CHANCE = 0.75;
-export const SEED_RUN = 20261201;
 
 /** Deterministic 32-bit hash of (runSeed, levelNumber). */
 export function levelSeed(runSeed, levelNumber) {
@@ -680,53 +679,4 @@ export function createPracticeStream(seed, { lagMin = 2, lagMax = 6, families = 
   }
 
   return { next };
-}
-
-// --------------------------------------------------------------------------- seed templates
-
-/**
- * The 10 level streams at a fixed run seed, as plain rows for seed.sql's stream templates:
- * [{ level_number, trial_number, trial_type, ref_trial, similarity, stimulus }].
- */
-export function seedTemplates(runSeed = SEED_RUN, levels = LEVELS) {
-  const history = [];
-  const rows = [];
-  for (const level of levels) {
-    const { items } = buildLevel({ runSeed, level, history });
-    for (const it of items) {
-      rows.push({
-        level_number: level.levelNumber,
-        trial_number: it.index,
-        trial_type: it.type,
-        ref_trial: it.ref,
-        similarity: it.bin,
-        stimulus: it.code,
-      });
-    }
-    for (const it of items) history.push(it.code);
-  }
-  return rows;
-}
-
-/**
- * The template rows as SQL tuples, one per line, for pasting between the
- * "-- BEGIN Lookalikes stream templates" / "-- END" markers after a
- * (level_number, trial_number, trial_type, ref_trial, similarity, stimulus) VALUES list.
- * The last line ends with ';'.
- */
-export function seedTemplateSql(rows = seedTemplates()) {
-  const sql = (v) => (v === null ? 'NULL' : typeof v === 'number' ? String(v) : `'${v}'`);
-  return rows
-    .map((r, k) => {
-      const values = [
-        r.level_number,
-        r.trial_number,
-        r.trial_type,
-        r.ref_trial,
-        r.similarity,
-        r.stimulus,
-      ];
-      return `(${values.map(sql).join(', ')})${k === rows.length - 1 ? ';' : ','}`;
-    })
-    .join('\n');
 }

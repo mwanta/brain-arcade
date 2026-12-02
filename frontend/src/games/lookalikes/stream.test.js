@@ -3,14 +3,7 @@ import { distance } from './creatures.js';
 import { LURE_MAX, NEW_MIN, inBin } from './lures.js';
 import { levelResult } from './scoring.js';
 import { LEVELS, levelChanges } from './settings.js';
-import {
-  buildLevel,
-  createPracticeStream,
-  label,
-  levelSeed,
-  seedTemplates,
-  streamChecks,
-} from './stream.js';
+import { buildLevel, createPracticeStream, label, levelSeed, streamChecks } from './stream.js';
 
 const RUNS = 100; // full 10-level runs, each from its own seed
 const FAMILY_RUNS = 200; // for the aggregate family-balance and foil-position statistics
@@ -246,27 +239,6 @@ describe('players who ignore the creatures never pass', () => {
           expect(result.slips).toBeGreaterThan(level.maxErrors);
         }
       }
-    }
-  });
-});
-
-describe('seedTemplates', () => {
-  test('rows regenerate the level streams at the default seed (20261201)', () => {
-    const rows = seedTemplates();
-    expect(rows).toHaveLength(240);
-    expect(seedTemplates(20261201)).toEqual(rows);
-    expect(Object.keys(rows[0]).sort()).toEqual(
-      ['level_number', 'ref_trial', 'similarity', 'stimulus', 'trial_number', 'trial_type'].sort()
-    );
-    const history = [];
-    for (const level of LEVELS) {
-      const { items } = buildLevel({ runSeed: 20261201, level, history });
-      const mine = rows.filter((r) => r.level_number === level.levelNumber);
-      expect(mine.map((r) => r.stimulus)).toEqual(items.map((i) => i.code));
-      expect(mine.map((r) => r.trial_type)).toEqual(items.map((i) => i.type));
-      expect(mine.map((r) => r.ref_trial)).toEqual(items.map((i) => i.ref));
-      expect(mine.map((r) => r.similarity)).toEqual(items.map((i) => i.bin));
-      for (const it of items) history.push(it.code);
     }
   });
 });
