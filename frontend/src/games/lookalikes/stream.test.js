@@ -2,7 +2,7 @@ import { createRng } from '../drift/random.js';
 import { distance } from './creatures.js';
 import { LURE_MAX, NEW_MIN, inBin } from './lures.js';
 import { levelResult } from './scoring.js';
-import { LEVELS } from './settings.js';
+import { LEVELS, levelChanges } from './settings.js';
 import {
   buildLevel,
   createPracticeStream,
@@ -298,5 +298,33 @@ describe('createPracticeStream', () => {
       }
     }
     expect(lures).toBeGreaterThan(5);
+  });
+});
+
+describe('levelChanges (intro card "Also changing" line)', () => {
+  test('names every setting that changes besides the headline idea', () => {
+    expect(levelChanges(null, LEVELS[0])).toEqual([]);
+    expect(levelChanges(LEVELS[1], LEVELS[2])).toEqual([
+      'no more three-part changes',
+      '5 kinds of creature',
+      '22 creatures',
+      '3.5 s per creature',
+    ]);
+    expect(levelChanges(LEVELS[7], LEVELS[8])).toEqual([
+      'more tiny tweaks',
+      'up to 16 creatures between twins',
+      '28 creatures',
+    ]);
+  });
+
+  test('every level after the first either has a headline change or lists one', () => {
+    for (let i = 1; i < LEVELS.length; i++) {
+      const prev = LEVELS[i - 1];
+      const level = LEVELS[i];
+      const moved = ['lureBinMin', 'lureBinMax', 'closeLureCount', 'lagMax', 'familyCount'].some(
+        (k) => prev[k] !== level[k]
+      );
+      expect(moved).toBe(true);
+    }
   });
 });

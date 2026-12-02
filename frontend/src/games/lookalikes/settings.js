@@ -72,6 +72,57 @@ export const LEVEL_IDEAS = {
   10: 'All tweaks, longest gaps',
 };
 
+// Which setting each level's headline idea is about, so levelChanges() lists only the others.
+const IDEA_KINDS = {
+  2: ['bin'],
+  3: ['lag'],
+  4: ['bin'],
+  5: ['family'],
+  6: ['bin'],
+  7: ['bin'],
+  8: ['bin'],
+  9: ['family'],
+  10: ['bin', 'lag'],
+};
+
+const BIN_NAMES = {
+  5: 'three-part changes',
+  4: 'two-part changes',
+  3: 'one big part',
+  2: 'one small part',
+  1: 'tiny tweaks',
+};
+
+/**
+ * The other settings that change from `prev` to `level`, as short phrases for the intro card
+ * (the headline idea, LEVEL_IDEAS, is left out). [] for the first level.
+ *
+ * @param {object | null | undefined} prev The previous parsed level, or nothing for level 1.
+ * @param {object} level The parsed level about to start.
+ * @returns {string[]}
+ */
+export function levelChanges(prev, level) {
+  if (!prev || !level) return [];
+  const main = new Set(IDEA_KINDS[level.levelNumber] ?? []);
+  const out = [];
+  if (!main.has('bin')) {
+    if (level.lureBinMin < prev.lureBinMin)
+      out.push(`closest lookalikes: ${BIN_NAMES[level.lureBinMin]}`);
+    else if (level.lureBinMax < prev.lureBinMax) out.push(`no more ${BIN_NAMES[prev.lureBinMax]}`);
+    else if (level.lureBinMin === prev.lureBinMin && level.closeLureCount > prev.closeLureCount)
+      out.push(`more ${BIN_NAMES[level.lureBinMin]}`);
+  }
+  if (!main.has('lag') && level.lagMax > prev.lagMax)
+    out.push(`up to ${level.lagMax} creatures between twins`);
+  if (!main.has('family') && level.familyCount < prev.familyCount)
+    out.push(`${level.familyCount} kinds of creature`);
+  if (level.trialCount > prev.trialCount) out.push(`${level.trialCount} creatures`);
+  if (level.timeLimit < prev.timeLimit)
+    out.push(`${(level.timeLimit / 1000).toFixed(1)} s per creature`);
+  if (level.maxErrors < prev.maxErrors) out.push(`${level.maxErrors} slips allowed`);
+  return out;
+}
+
 function fail(levelNumber, key, problem) {
   throw new Error(`Lookalikes level ${levelNumber}: setting "${key}" ${problem}`);
 }

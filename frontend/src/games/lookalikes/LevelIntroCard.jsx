@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { LevelTrail, habitatFor } from './Habitats.jsx';
 import Icon from './Icons.jsx';
-import { LEVEL_IDEAS } from './settings.js';
+import { LEVEL_IDEAS, levelChanges } from './settings.js';
 
 /** A line on what each level's one new idea (LEVEL_IDEAS, settings.js) means. */
 const IDEA_LINES = {
@@ -30,6 +30,7 @@ const seconds = (ms) => `${(ms / 1000).toFixed(ms % 1000 ? 1 : 0)} s`;
  */
 export default function LevelIntroCard({
   level,
+  previous = null,
   levelCount,
   log = [],
   ready,
@@ -46,6 +47,7 @@ export default function LevelIntroCard({
 
   const idea = levelIdea(level.levelNumber);
   const line = IDEA_LINES[level.levelNumber] ?? '';
+  const changes = levelChanges(previous, level);
   const first = level.levelNumber === 1;
   const habitat = habitatFor(level.levelNumber);
   const byNumber = new Map(log.map((e) => [e.levelNumber, e]));
@@ -73,6 +75,11 @@ export default function LevelIntroCard({
         {idea}
       </h2>
       <p className="la-card-line">{line}</p>
+      {changes.length > 0 && (
+        <p className="la-intro-changes">
+          <b>Also changing:</b> {changes.join(' · ')}
+        </p>
+      )}
       <LevelTrail count={levelCount} statusOf={statusOf} compact />
       <ul className="la-rules" aria-label="This level">
         <li>

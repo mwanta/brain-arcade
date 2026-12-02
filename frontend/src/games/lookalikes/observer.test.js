@@ -110,13 +110,13 @@ describe('model', () => {
     expect(lureProbability({ bin: 1, lag: 5 }, { ...base, age: 42 })).toBeCloseTo(0.5, 10);
     // age 70, bin 3: 0.90 + 0.6 * (-0.008 * 48 - 0.002 * 10) = 0.9 - 0.6 * 0.404
     expect(lureProbability({ bin: 3, lag: 5 }, { ...base, age: 70 })).toBeCloseTo(0.6576, 10);
-    // lag 15, short sleep, stress 5, exercised, skill 1, play 3, bin 5, age 22
+    // lag 15, short sleep, stress 5, exercised, skill 0.8, play 3, bin 5, age 22
     const p = lureProbability(
       { bin: 5, lag: 15 },
-      { ...base, skill: 1, playNumber: 3, sleptUnder6h: true, stress: 5, exercised: true }
+      { ...base, skill: 0.8, playNumber: 3, sleptUnder6h: true, stress: 5, exercised: true }
     );
     expect(p).toBeCloseTo(
-      0.9 + 0.08 + 0.15 * 0.5 - 0.006 * 10 + 0.02 * Math.log(3) - 0.05 - 0.02 + 0.02,
+      0.9 + 0.08 + 0.15 * 0.3 - 0.006 * 10 + 0.05 * Math.log(3) - 0.05 - 0.02 + 0.02,
       10
     );
     // clamps

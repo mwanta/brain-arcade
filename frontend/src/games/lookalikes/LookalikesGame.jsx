@@ -330,6 +330,7 @@ export default function LookalikesGame({
       overlay = (
         <LevelIntroCard
           level={level}
+          previous={state.levels[state.levelIndex - 1] ?? null}
           levelCount={state.levels.length}
           log={state.log}
           ready={canBegin(state) && startStatus === 'ready'}

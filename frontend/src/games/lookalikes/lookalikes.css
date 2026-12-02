@@ -682,6 +682,16 @@
   line-height: 1.45;
   color: var(--la-ink-soft);
 }
+.la-intro-changes {
+  margin: 0;
+  max-width: 34em;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--la-ink-soft);
+}
+.la-intro-changes b {
+  color: var(--la-ink);
+}
 .la-card-hint {
   margin: 0;
   max-width: 34em;
@@ -1387,14 +1397,18 @@
 }
 .la-skeleton {
   display: block;
+  position: relative;
+  overflow: hidden;
   border-radius: 8px;
-  background: linear-gradient(
-    90deg,
-    rgb(43 45 66 / 0.06),
-    rgb(43 45 66 / 0.13),
-    rgb(43 45 66 / 0.06)
-  );
-  background-size: 200% 100%;
+  background: rgb(43 45 66 / 0.07);
+}
+/* A highlight sweeps across; transform only, so it stays on the compositor. */
+.la-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgb(43 45 66 / 0.07), transparent);
+  transform: translateX(-100%);
   animation: la-shimmer 1.4s linear infinite;
 }
 .la-skeleton-line {
@@ -1406,10 +1420,10 @@
 }
 @keyframes la-shimmer {
   from {
-    background-position: 200% 0;
+    transform: translateX(-100%);
   }
   to {
-    background-position: 0 0;
+    transform: translateX(100%);
   }
 }
 .la-range {
@@ -1845,7 +1859,7 @@
   .la-answer:active {
     transform: none;
   }
-  .la-skeleton,
+  .la-skeleton::after,
   .la-waiting::before {
     animation: none;
   }
@@ -3445,5 +3459,44 @@
   }
   .la-timer-fill::after {
     animation-timing-function: steps(3, end);
+  }
+}
+
+/* ---- fit on every screen: wrapping captions, a lighter review on short stages, and the tutorial
+   coach under the stage on short screens (so the three answers keep the whole side column) ---- */
+.la-review-fig figcaption {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.3;
+}
+.la-review-note {
+  display: block;
+}
+@container la-main (max-height: 440px) {
+  .la-review-tip {
+    display: none;
+  }
+  .la-review-why {
+    font-size: 0.95rem;
+  }
+  .la-review-diffs {
+    gap: 2px;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+}
+@media (max-height: 539px) {
+  .la-game.has-coach {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'hud hud' 'main answers' 'coach answers';
+  }
+  .la-coach {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'body next';
+    align-items: center;
+  }
+  .la-coach-next {
+    width: auto;
   }
 }

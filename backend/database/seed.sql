@@ -483,7 +483,7 @@ FROM drift_errors de;
 --       timeout first, p = 0.004 + 0.0001 * max(0, age - 20), rt NULL
 --       lure:   p(lookalike) = clamp(0.90 + binOffset[bin]
 --                 + ageMultByBin[bin] * (-0.008 * max(0, age - 22) - 0.002 * max(0, age - 60))
---                 + 0.15 * (skill - 0.5) - 0.006 * max(0, lag - 5) + 0.02 * ln(play number)
+--                 + 0.15 * (skill - 0.5) - 0.006 * max(0, lag - 5) + 0.05 * ln(play number)
 --                 - 0.05 * [slept < 6h] - 0.01 * (stress - 3) + 0.02 * [exercised], 0.02, 0.98)
 --                 binOffset 1..5 = -0.24, -0.09, 0, 0.05, 0.08; ageMultByBin 1..5 = 1, 0.8, 0.6, 0.4, 0.2;
 --                 otherwise 85% seen, 15% new
@@ -851,7 +851,7 @@ chosen AS (
                      * (-0.008 * GREATEST(0, d.age - 22) - 0.002 * GREATEST(0, d.age - 60))
                    + 0.15 * (d.skill - 0.5)
                    - 0.006 * GREATEST(0, d.lag_n - 5)
-                   + 0.02 * LN(d.play_number)
+                   + 0.05 * LN(d.play_number)
                    - 0.05 * d.short_sleep
                    - 0.01 * d.stress_off
                    + 0.02 * d.exercised))

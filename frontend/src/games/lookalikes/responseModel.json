@@ -11,7 +11,7 @@
     "skill": 0.15,
     "lagPenaltyPerStep": -0.006,
     "lagPenaltyFrom": 5,
-    "practiceLn": 0.02,
+    "practiceLn": 0.05,
     "sleptUnder6h": -0.05,
     "stressPerPointFrom3": -0.01,
     "exercised": 0.02,
