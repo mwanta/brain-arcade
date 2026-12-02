@@ -198,6 +198,7 @@ export default function DriftGamePage({ playerId }) {
   if (sub === '') {
     return (
       <section>
+        <p className="eyebrow-dark">Task switching</p>
         <h1>Drift</h1>
         <p>{DESCRIPTION}</p>
         <ErrorMessage error={startError} />
@@ -213,6 +214,7 @@ export default function DriftGamePage({ playerId }) {
 
   return (
     <section>
+      <p className="eyebrow-dark">Task switching</p>
       <h1>Drift</h1>
       <p>{DESCRIPTION}</p>
       <ErrorMessage error={startError} />
