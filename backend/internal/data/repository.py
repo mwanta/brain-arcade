@@ -15,12 +15,10 @@ from internal.data.game_store import GameStore
 from internal.data.level_attempt_store import LevelAttemptStore
 from internal.data.level_setting_store import LevelSettingStore
 from internal.data.level_store import LevelStore
-from internal.data.memory_stats_store import MemoryStatsStore
 from internal.data.player_store import PlayerStore
 from internal.data.session_store import SessionStore
 from internal.data.setting_type_store import SettingTypeStore
 from internal.data.stats_store import StatsStore
-from internal.data.trial_store import TrialStore
 
 
 @dataclass(frozen=True)
@@ -31,7 +29,6 @@ class Repository:
     check_in_store: Optional[CheckInStore] = None
     game_play_store: Optional[GamePlayStore] = None
     level_attempt_store: Optional[LevelAttemptStore] = None
-    trial_store: Optional[TrialStore] = None
     # game catalog (read-only)
     cognitive_domain_store: Optional[CognitiveDomainStore] = None
     game_store: Optional[GameStore] = None
@@ -40,7 +37,6 @@ class Repository:
     setting_type_store: Optional[SettingTypeStore] = None
     # cross-table reporting queries
     stats_store: Optional[StatsStore] = None
-    memory_stats_store: Optional[MemoryStatsStore] = None
 
     @classmethod
     def from_database(cls, database):
@@ -51,12 +47,10 @@ class Repository:
             check_in_store=CheckInStore(database),
             game_play_store=GamePlayStore(database),
             level_attempt_store=LevelAttemptStore(database),
-            trial_store=TrialStore(database),
             cognitive_domain_store=CognitiveDomainStore(database),
             game_store=GameStore(database),
             level_store=LevelStore(database),
             level_setting_store=LevelSettingStore(database),
             setting_type_store=SettingTypeStore(database),
             stats_store=StatsStore(database),
-            memory_stats_store=MemoryStatsStore(database),
         )

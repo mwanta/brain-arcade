@@ -2,8 +2,7 @@
  * Secondary goals for Lookalikes: small, calm targets beside the level score. Pure helpers plus a
  * tiny per-browser store (localStorage, always wrapped in try/catch and optional).
  *
- *   best detail score        the best "detail_score" in the memory-age history (0-100)
- *   closest lookalikes       the closest lure bin the player has ever caught (bin 1 is closest)
+ *   closest lookalikes       the closest lure bin the player has caught (bin 1 is closest)
  *   next goal                one gentle thing to beat next time, e.g. "Beat your Level 6 slips"
  */
 
@@ -18,25 +17,10 @@ export const BIN_WORDS = {
 
 const STORE_KEY = 'la-goals-v1';
 
-/** The best detail score (0-100) over the memory-age history, or null. */
-export function bestDetailScore(data) {
-  const scores = [
-    ...(data?.history ?? []).filter((h) => h?.valid !== false).map((h) => h?.detail_score),
-    data?.current?.detail_score,
-  ].filter((v) => Number.isFinite(v));
-  return scores.length ? Math.round(Math.max(...scores) * 100) : null;
-}
-
 /** The closest bin (lowest number) with at least one lookalike caught, or null. */
 export function closestCaught(lureByBin) {
   const bins = (lureByBin ?? []).filter((b) => b.caught > 0).map((b) => b.bin);
   return bins.length ? Math.min(...bins) : null;
-}
-
-/** The same from the server's latest_play.per_bin rows. */
-export function closestFromServer(data) {
-  const rows = (data?.latest_play?.per_bin ?? []).filter((r) => r?.lookalike > 0);
-  return rows.length ? Math.min(...rows.map((r) => r.bin)) : null;
 }
 
 /**

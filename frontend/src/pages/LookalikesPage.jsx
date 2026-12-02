@@ -7,10 +7,8 @@ import {
   recordLevelAttempt,
   startGamePlay,
 } from '../api/gamePlaysApi.js';
-import { getMemoryAge } from '../api/memoryStatsApi.js';
 import { createCheckIn, endSession, startSession } from '../api/sessionsApi.js';
 import { getGameSummaries } from '../api/statsApi.js';
-import { recordTrials } from '../api/trialsApi.js';
 import ErrorMessage from '../components/ErrorMessage.jsx';
 import SessionCheckIn from '../components/SessionCheckIn.jsx';
 import { EMPTY_CHECK_IN, toCheckIn } from '../components/checkIn.js';
@@ -22,14 +20,13 @@ import { LevelTrail, habitatFor, habitatStyle } from '../games/lookalikes/Habita
 import Icon from '../games/lookalikes/Icons.jsx';
 import LookalikesGame from '../games/lookalikes/LookalikesGame.jsx';
 import LookalikesTutorial from '../games/lookalikes/LookalikesTutorial.jsx';
-import MemoryAgePanel from '../games/lookalikes/MemoryAgePanel.jsx';
 import PracticeMode from '../games/lookalikes/PracticeMode.jsx';
 import { diffParts, encode, randomCreature } from '../games/lookalikes/creatures.js';
-import { bestDetailScore, closestFromServer, readGoals } from '../games/lookalikes/goals.js';
+import { readGoals } from '../games/lookalikes/goals.js';
 import { makeLure } from '../games/lookalikes/lures.js';
 import { warmFonts } from '../games/lookalikes/warmFonts.js';
 import { makeLookalikesApi } from '../games/lookalikes/recorder.js';
-import { attemptPayload, levelResult, trialRows } from '../games/lookalikes/scoring.js';
+import { attemptPayload, levelResult } from '../games/lookalikes/scoring.js';
 import { GAME_NAME, findGame, prepareLevels } from '../games/lookalikes/settings.js';
 import '../games/lookalikes/lookalikes.css';
 
@@ -41,7 +38,6 @@ const CLIENT = {
   startGamePlay,
   listLevelAttempts,
   recordLevelAttempt,
-  recordTrials,
   finishGamePlay,
   endSession,
 };
@@ -90,8 +86,6 @@ function Landing({
   game,
   levels,
   best,
-  memoryAge,
-  onRetryMemoryAge,
   checkIn,
   onCheckIn,
   onStart,
@@ -100,10 +94,7 @@ function Landing({
 }) {
   const plate = usePlate();
   const remembered = useMemo(() => readGoals(profileKey), [profileKey]);
-  const detail = bestDetailScore(memoryAge.data);
-  const serverClosest = closestFromServer(memoryAge.data);
-  const closestKnown = [remembered.closestBin, serverClosest].filter((b) => b !== null);
-  const closestBin = closestKnown.length ? Math.min(...closestKnown) : null;
+  const closestBin = remembered.closestBin;
   const bestLevel = best.state === 'ready' ? best.value : 0;
   const nextLevel = Math.min(levels.length, bestLevel + 1);
   const nextHabitat = habitatFor(nextLevel);
@@ -235,22 +226,10 @@ function Landing({
             </p>
           </div>
 
-          <GoalsPanel
-            detail={detail}
-            closestBin={closestBin}
-            goalText={remembered.goal}
-            loading={memoryAge.state === 'loading'}
-            compact
-          />
+          <GoalsPanel closestBin={closestBin} goalText={remembered.goal} compact />
         </div>
         <div className="la-landing-col">
           <div className="la-landing-grid">
-            <MemoryAgePanel
-              state={memoryAge.state}
-              data={memoryAge.data}
-              onRetry={onRetryMemoryAge}
-              compact
-            />
             <div className="la-landing-side">
               <div className="la-panel">
                 <h2>Before you start</h2>
@@ -280,13 +259,11 @@ export default function LookalikesPage({ playerId }) {
     .replace(/\/$/, '');
   const [loaded, setLoaded] = useState({ state: 'loading' });
   const [best, setBest] = useState({ state: 'loading', value: null });
-  const [landingAge, setLandingAge] = useState({ state: 'loading', data: null });
   const [checkIn, setCheckIn] = useState(EMPTY_CHECK_IN);
   // { run, runSeed, previousBest, recorder, playId, sessionId, startStatus, startError } while a
   // run is on
   const [playing, setPlaying] = useState(null);
   const [recStatus, setRecStatus] = useState('idle');
-  const [runAge, setRunAge] = useState({ state: 'waiting', data: null });
   const [, setSaveTick] = useState(0);
   const [practiceSeed] = useState(randomSeed);
 
@@ -297,7 +274,7 @@ export default function LookalikesPage({ playerId }) {
   // The open session of this sitting. Every run played here (Play again included) is a play in
   // this one session. It ends when the player leaves /lookalikes/play or closes the page.
   const sessionRef = useRef(null);
-  // Save status of each level's { attempt, trials } payload, by payload.
+  // Save status of each level's attempt payload, by payload.
   const levelStatus = useRef(new Map());
   const payloadOf = useRef(new WeakMap());
 
@@ -367,27 +344,14 @@ export default function LookalikesPage({ playerId }) {
     };
   }, [playerId, gameId]);
 
-  const loadLandingAge = useCallback(() => {
-    if (gameId === null) return () => {};
-    let cancelled = false;
-    setLandingAge((a) => (a.data ? a : { state: 'loading', data: null }));
-    getMemoryAge(playerId, gameId)
-      .then((data) => !cancelled && setLandingAge({ state: 'ready', data }))
-      .catch(() => !cancelled && setLandingAge({ state: 'error', data: null }));
-    return () => {
-      cancelled = true;
-    };
-  }, [playerId, gameId]);
-
   // Fresh numbers each time the landing page shows.
   const onLanding = sub === '';
   useEffect(() => (onLanding ? loadBest() : undefined), [onLanding, loadBest]);
-  useEffect(() => (onLanding ? loadLandingAge() : undefined), [onLanding, loadLandingAge]);
   // Practice needs the best score even when opened directly.
   const needBest = (sub === 'practice' || sub === 'tutorial') && best.state === 'loading';
   useEffect(() => (needBest ? loadBest() : undefined), [needBest, loadBest]);
 
-  // ---- the recorder's status, and the memory age once the run is saved ------------------------
+  // ---- the recorder's status, and the best score once the run is saved ------------------------
   const recorder = playing?.recorder ?? null;
   useEffect(() => {
     if (!recorder) {
@@ -400,27 +364,8 @@ export default function LookalikesPage({ playerId }) {
 
   const runNo = playing?.run ?? 0;
   const finishedRef = useRef(0); // the run whose finish() was called
-  const loadRunAge = useCallback(() => {
-    if (gameId === null) return () => {};
-    let cancelled = false;
-    setRunAge({ state: 'loading', data: null });
-    getMemoryAge(playerId, gameId)
-      .then((data) => {
-        if (cancelled) return;
-        setRunAge({ state: 'ready', data });
-        setLandingAge({ state: 'ready', data });
-      })
-      .catch(() => !cancelled && setRunAge({ state: 'error', data: null }));
-    return () => {
-      cancelled = true;
-    };
-  }, [playerId, gameId]);
   const runSaved = recStatus === 'saved' && finishedRef.current === runNo && runNo > 0;
-  useEffect(() => {
-    if (!runSaved) return undefined;
-    loadBest();
-    return loadRunAge();
-  }, [runSaved, runNo, loadRunAge, loadBest]);
+  useEffect(() => (runSaved ? loadBest() : undefined), [runSaved, runNo, loadBest]);
 
   // ---- starting a run -------------------------------------------------------------------------
   // Opens the session if there is none (with the check-in), then the play. If the session
@@ -515,7 +460,6 @@ export default function LookalikesPage({ playerId }) {
     const run = runRef.current;
     activeRunRef.current = run;
     levelStatus.current = new Map();
-    setRunAge({ state: 'waiting', data: null });
     setPlaying({
       run,
       runSeed: randomSeed(),
@@ -537,10 +481,11 @@ export default function LookalikesPage({ playerId }) {
       if (!rec) return;
       const level = loaded.levels[entry.levelIndex];
       const result = levelResult(entry.items, entry.answers, level);
-      const payload = {
-        attempt: attemptPayload({ levelId: entry.levelId, startedAt: entry.startedWall, result }),
-        trials: trialRows(entry.items, entry.answers),
-      };
+      const payload = attemptPayload({
+        levelId: entry.levelId,
+        startedAt: entry.startedWall,
+        result,
+      });
       payloadOf.current.set(entry, payload);
       levelStatus.current.set(payload, 'saving');
       setSaveTick((t) => t + 1);
@@ -608,8 +553,6 @@ export default function LookalikesPage({ playerId }) {
         levelSaveStatus={levelSaveStatus}
         runSaveStatus={summaryStatus}
         onRetrySave={retrySave}
-        memoryAge={runAge}
-        onRetryMemoryAge={loadRunAge}
         previousBest={playing.previousBest}
         onPlayAgain={startNewGame}
         playAgainDisabled={recStatus !== 'saved' || startingRef.current}
@@ -650,8 +593,6 @@ export default function LookalikesPage({ playerId }) {
       game={loaded.game}
       levels={loaded.levels}
       best={best}
-      memoryAge={landingAge}
-      onRetryMemoryAge={loadLandingAge}
       checkIn={checkIn}
       onCheckIn={setCheckIn}
       onStart={startNewGame}

@@ -1,6 +1,6 @@
 /**
  * Lookalikes simulated player ("observer"), for calibration and harness checks. Every number
- * comes from responseModel.json (shared with the backend's pytest and the seed SQL); its
+ * comes from responseModel.json; its
  * `formula` field is the authority for how the keys combine.
  *
  * Not used by the game UI (it imports a JSON module).

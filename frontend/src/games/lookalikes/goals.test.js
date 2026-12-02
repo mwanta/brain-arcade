@@ -1,20 +1,6 @@
-import { bestDetailScore, closestCaught, closestFromServer, nextGoal } from './goals.js';
+import { closestCaught, nextGoal } from './goals.js';
 
 describe('secondary goals', () => {
-  test('best detail score is the highest valid reading, as a percent', () => {
-    expect(bestDetailScore(null)).toBeNull();
-    expect(
-      bestDetailScore({
-        history: [
-          { valid: true, detail_score: 0.41 },
-          { valid: false, detail_score: 0.9 },
-          { valid: true, detail_score: 0.57 },
-        ],
-        current: { detail_score: 0.52 },
-      })
-    ).toBe(57);
-  });
-
   test('closest caught is the lowest bin with a catch', () => {
     expect(closestCaught([])).toBeNull();
     expect(
@@ -24,7 +10,6 @@ describe('secondary goals', () => {
         { bin: 1, caught: 0, total: 2 },
       ])
     ).toBe(3);
-    expect(closestFromServer({ latest_play: { per_bin: [{ bin: 2, lookalike: 1 }] } })).toBe(2);
   });
 
   test('next goal beats the level with the most slips, without alarm', () => {

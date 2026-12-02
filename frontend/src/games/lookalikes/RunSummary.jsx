@@ -4,16 +4,7 @@ import GoalsPanel from './GoalsPanel.jsx';
 import { LevelTrail, Seal } from './Habitats.jsx';
 import Icon from './Icons.jsx';
 import { BinBars, SaveStatus } from './LevelDoneCard.jsx';
-import MemoryAgePanel from './MemoryAgePanel.jsx';
-import {
-  BIN_WORDS,
-  bestDetailScore,
-  closestCaught,
-  closestFromServer,
-  nextGoal,
-  readGoals,
-  recordRun,
-} from './goals.js';
+import { BIN_WORDS, closestCaught, nextGoal, readGoals, recordRun } from './goals.js';
 
 /** The trail of levels: cleared, missed, or not reached. */
 export function LevelMap({ log, levelCount }) {
@@ -38,13 +29,13 @@ function Tile({ label, value, of }) {
 }
 
 /**
- * The end of a scored run: level reached, the level map, what was caught, the memory-age
- * reading, the save status and the ways on.
+ * The end of a scored run: level reached, the level map, what was caught, the save status and
+ * the ways on.
  *
  * @param {{ log: object[], levelCount: number, stats: object, previousBest: number | null,
- *   saveStatus: string, onRetrySave: () => void, memoryAge: { state, data },
- *   onRetryMemoryAge: () => void, onPlayAgain: () => void, playAgainDisabled: boolean,
- *   onPractice: () => void, statsHref?: string, profileKey?: string }} props
+ *   saveStatus: string, onRetrySave: () => void, onPlayAgain: () => void,
+ *   playAgainDisabled: boolean, onPractice: () => void, statsHref?: string,
+ *   profileKey?: string }} props
  */
 export default function RunSummary({
   log,
@@ -53,8 +44,6 @@ export default function RunSummary({
   previousBest,
   saveStatus,
   onRetrySave,
-  memoryAge,
-  onRetryMemoryAge,
   onPlayAgain,
   playAgainDisabled,
   onPractice,
@@ -76,13 +65,10 @@ export default function RunSummary({
     if (recorded.current) return;
     recorded.current = recordRun(profileKey, { closestBin: runClosest, goalText: goal.text });
   }, [profileKey, runClosest, goal.text]);
-  const known = [runClosest, before.closestBin, closestFromServer(memoryAge.data)].filter(
-    (b) => b !== null
-  );
+  const known = [runClosest, before.closestBin].filter((b) => b !== null);
   const closestEver = known.length ? Math.min(...known) : null;
   const improvedClosest =
     runClosest !== null && (before.closestBin === null || runClosest < before.closestBin);
-  const detail = bestDetailScore(memoryAge.data);
 
   const reached = log.at(-1)?.levelNumber ?? 0;
   const cleared = stats.levelsPassed === levelCount;
@@ -184,20 +170,13 @@ export default function RunSummary({
             <Tile label="Avg. answer" value={seconds} />
           </dl>
           <BinBars bins={stats.lureByBin} caption="Lookalikes caught, by how alike they were" />
-          <GoalsPanel
-            compact
-            detail={detail}
-            closestBin={closestEver}
-            goalText={goal.text}
-            loading={memoryAge.state === 'waiting' || memoryAge.state === 'loading'}
-          />
+          <GoalsPanel compact closestBin={closestEver} goalText={goal.text} />
           <SaveStatus
             status={saveStatus}
             onRetry={onRetrySave}
             savedText="Run saved to your stats"
           />
         </div>
-        <MemoryAgePanel state={memoryAge.state} data={memoryAge.data} onRetry={onRetryMemoryAge} />
       </div>
     </section>
   );

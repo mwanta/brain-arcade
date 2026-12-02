@@ -28,7 +28,7 @@ const STAGE_PHASES = new Set(['showing', 'ack']);
 const LEVEL_PHASES = new Set(['showing', 'ack', 'gap', 'review', 'paused']);
 const ANSWER_LIVE_PHASES = new Set(['showing', 'ack', 'gap']);
 const STAMP_WORDS = { new: 'Logged', seen: 'Seen it', lookalike: 'Lookalike caught' };
-const FAILED_TEXT = 'Level missed. The rest still count toward your memory reading';
+const FAILED_TEXT = 'Level missed. Finish the level to see how you did';
 
 /** Words for the one polite live region. */
 function announcement(state, item) {
@@ -159,8 +159,6 @@ export default function LookalikesGame({
   levelSaveStatus,
   runSaveStatus = 'idle',
   onRetrySave,
-  memoryAge = { state: 'waiting', data: null },
-  onRetryMemoryAge,
   previousBest = null,
   onPlayAgain,
   playAgainDisabled = false,
@@ -387,8 +385,6 @@ export default function LookalikesGame({
           previousBest={previousBest}
           saveStatus={runSaveStatus}
           onRetrySave={onRetrySave}
-          memoryAge={memoryAge}
-          onRetryMemoryAge={onRetryMemoryAge}
           onPlayAgain={onPlayAgain}
           playAgainDisabled={playAgainDisabled}
           onPractice={onPractice}

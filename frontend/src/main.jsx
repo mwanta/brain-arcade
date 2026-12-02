@@ -7,6 +7,7 @@ import RequireLogin from './components/RequireLogin.jsx';
 import { CurrentPlayerProvider } from './context/CurrentPlayerContext.jsx';
 import LoginPage from './pages/LoginPage.jsx';
 import DriftGamePage from './pages/DriftGamePage.jsx';
+import FlexibilityPage from './pages/FlexibilityPage.jsx';
 import LookalikesPage from './pages/LookalikesPage.jsx';
 import PlayerStatsPage from './pages/PlayerStatsPage.jsx';
 import QuickMatchPage from './pages/QuickMatchPage.jsx';
@@ -46,6 +47,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
                 <RequireLogin>
                   {(playerId) => <SignalLightsPage playerId={playerId} />}
                 </RequireLogin>
+              }
+            />
+            <Route
+              path="/games/flexibility"
+              element={
+                <RequireLogin>{(playerId) => <FlexibilityPage playerId={playerId} />}</RequireLogin>
               }
             />
             <Route

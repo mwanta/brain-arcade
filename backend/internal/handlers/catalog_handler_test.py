@@ -12,7 +12,7 @@ def handler(fake_repo):
 def test_lists(handler):
     assert [d.name for d in handler.list_domains()] == ["attention", "memory"]
     assert [t.name for t in handler.list_setting_types()] == ["max_errors", "time_limit"]
-    assert [g.name for g in handler.list_games()] == ["Odd One Out", "Sequence Recall"]
+    assert [g.name for g in handler.list_games()] == ["Flexibility", "Sequence Recall"]
 
 
 def test_get_game_attaches_settings_to_each_level(handler):

@@ -1,11 +1,12 @@
 /**
- * The Lookalikes API object for createPlayRecorder (games/drift/playRecorder.js), whose
- * recordLevelAttempt saves one level's attempt AND its trial rows, idempotently end to end: the
- * recorder can call it again after any failure and it resumes where it stopped.
+ * The Lookalikes API object for createPlayRecorder (games/drift/playRecorder.js). Its
+ * recordLevelAttempt saves one level's attempt idempotently: the recorder can call it again after
+ * any failure (even one where the POST committed but its response was lost) and the attempt is
+ * stored once.
  *
- * client = { startSession, startGamePlay, listLevelAttempts, recordLevelAttempt, recordTrials,
- *   finishGamePlay, endSession }
- * payload for recordLevelAttempt = { attempt, trials }
+ * client = { startSession, startGamePlay, listLevelAttempts, recordLevelAttempt, finishGamePlay,
+ *   endSession }
+ * payload for recordLevelAttempt = the attempt body (see attemptPayload in scoring.js)
  */
 
 function sameAttempt(saved, attempt) {
@@ -26,30 +27,23 @@ export function makeLookalikesApi(client) {
     return (saved ?? []).find((s) => sameAttempt(s, attempt));
   }
 
-  // A POST can commit although its response is lost: read back before and after a failed POST.
-  async function saveAttempt(playId, attempt) {
-    const existing = await findAttempt(playId, attempt);
-    if (existing) return existing;
-    try {
-      return await client.recordLevelAttempt(playId, attempt);
-    } catch (error) {
-      const recovered = await findAttempt(playId, attempt);
-      if (recovered) return recovered;
-      throw error;
-    }
-  }
-
   return {
     startSession: (...args) => client.startSession(...args),
     startGamePlay: (...args) => client.startGamePlay(...args),
     finishGamePlay: (...args) => client.finishGamePlay(...args),
     endSession: (...args) => client.endSession(...args),
 
-    async recordLevelAttempt(playId, { attempt, trials }) {
-      const saved = await saveAttempt(playId, attempt);
-      // 201 (stored) and 200 (an identical resend) both resolve here.
-      await client.recordTrials(playId, saved.attempt_id, trials);
-      return saved;
+    // A POST can commit although its response is lost: read back before and after a failed POST.
+    async recordLevelAttempt(playId, attempt) {
+      const existing = await findAttempt(playId, attempt);
+      if (existing) return existing;
+      try {
+        return await client.recordLevelAttempt(playId, attempt);
+      } catch (error) {
+        const recovered = await findAttempt(playId, attempt);
+        if (recovered) return recovered;
+        throw error;
+      }
     },
   };
 }

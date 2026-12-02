@@ -39,6 +39,6 @@ def test_started_at_defaults_to_now(db, play):
 
 
 def test_trigger_rejects_level_from_another_game(db, play):
-    other_game_level = LevelStore(db).list_by_game(2)[0]
+    other_game_level = LevelStore(db).list_by_game(3)[0]  # Quick Match; the play is Matrix
     with pytest.raises(pymysql.err.OperationalError):
         LevelAttemptStore(db).create(play.play_id, CreateLevelAttemptRequest(other_game_level.level_id, True))
