@@ -2,11 +2,12 @@ import { describe, expect, it } from '@jest/globals';
 import { TUTORIAL_STEPS, demoFrames } from './tutorial.js';
 
 describe('tutorial', () => {
-  it('teaches a pattern that grows by one tile and repeats the earlier tiles', () => {
-    const patterns = TUTORIAL_STEPS.map((step) => step.show);
-    patterns.slice(1).forEach((pattern, i) => {
-      expect(pattern.slice(0, patterns[i].length)).toEqual(patterns[i]);
+  it('grows one pattern a tile at a time, up to six', () => {
+    const growing = TUTORIAL_STEPS.slice(0, 4).map((step) => step.show);
+    growing.slice(1).forEach((pattern, i) => {
+      expect(pattern.slice(0, growing[i].length)).toEqual(growing[i]);
     });
+    expect(growing.at(-1)).toHaveLength(6);
   });
 
   it('taps back exactly the pattern it shows', () => {

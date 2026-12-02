@@ -16,11 +16,15 @@ export const TILE_COLORS = [
   '#5c940d', // olive
 ];
 
+// How long each tile stays lit when a level has no flash_ms setting.
+export const DEFAULT_FLASH_MS = 600;
+
 export function readRules(level) {
   const rules = {
     sequenceLength: level.settings?.sequence_length,
     timeLimit: level.settings?.time_limit,
     maxErrors: level.settings?.max_errors ?? 0,
+    flashMs: level.settings?.flash_ms ?? DEFAULT_FLASH_MS,
   };
   if (
     !Number.isInteger(rules.sequenceLength) ||
@@ -28,7 +32,9 @@ export function readRules(level) {
     !Number.isInteger(rules.timeLimit) ||
     rules.timeLimit <= 0 ||
     !Number.isInteger(rules.maxErrors) ||
-    rules.maxErrors < 0
+    rules.maxErrors < 0 ||
+    !Number.isInteger(rules.flashMs) ||
+    rules.flashMs <= 0
   ) {
     throw new Error(`${GAME_NAME} level ${level.level_number} has invalid settings.`);
   }
@@ -45,18 +51,15 @@ export function prepareLevels(game) {
     if (level.game_id !== game.game_id || level.level_number !== index + 1) {
       throw new Error(`${GAME_NAME} levels must belong to this game and start at level 1.`);
     }
-    const rules = readRules(level);
-    const previous = index ? readRules(levels[index - 1]).sequenceLength : 0;
-    if (rules.sequenceLength <= previous) {
-      throw new Error(`${GAME_NAME} levels need a longer sequence_length than the level before.`);
-    }
+    readRules(level);
   });
   return levels;
 }
 
-// The whole pattern for a game, made up front. Round n shows its first n tiles,
-// so each round repeats the last one and adds one tile. The same tile never
-// lights twice in a row, so every step is a visible change.
+// A level's pattern, made when the level starts. Round r shows its first r
+// tiles, so each round repeats the last and adds one tile, up to the full
+// pattern. Each level gets a new pattern.
+// The same tile never lights twice in a row, so every step is a visible change.
 export function makeSequence(length, seed) {
   const rng = createRng(seed);
   const sequence = [];
@@ -68,35 +71,15 @@ export function makeSequence(length, seed) {
   return sequence;
 }
 
-// Long enough that nobody runs out: the game has no last round.
-export const PATTERN_LENGTH = 500;
-
-// Where the player is: the round's pattern length and the next tile to tap.
-export function startRun() {
-  return { length: 1, step: 0 };
-}
-
-// The game is endless. Outcomes:
-//   'correct' right tile, the round goes on
-//   'round'   round done, the next round adds a tile
+// Tapping a round back. `shown` is the round's tiles and step the next one to
+// tap. Outcomes:
+//   'correct' right tile, more to go
+//   'done'    right tile and the whole round is tapped back
 //   'lost'    wrong tile; the game ends
-export function tap(run, sequence, cell) {
-  if (sequence[run.step] !== cell) return { run, outcome: 'lost' };
-  if (run.step + 1 < run.length) return { run: { ...run, step: run.step + 1 }, outcome: 'correct' };
-  return { run: { length: run.length + 1, step: 0 }, outcome: 'round' };
-}
-
-// The catalog's levels are milestones for the saved stats only: level k is
-// passed by finishing the round whose length is its sequence_length. Returns
-// the index of the level a round of this length belongs to, or -1 past the last.
-export function levelForLength(rules, length) {
-  return rules.findIndex((rule) => length <= rule.sequenceLength);
-}
-
-// Time to tap a round back: its level's time_limit, or the last level's after that.
-export function timeLimitFor(rules, length) {
-  const index = levelForLength(rules, length);
-  return rules[index === -1 ? rules.length - 1 : index].timeLimit;
+export function tap(step, shown, cell) {
+  if (shown[step] !== cell) return { step, outcome: 'lost' };
+  if (step + 1 < shown.length) return { step: step + 1, outcome: 'correct' };
+  return { step: step + 1, outcome: 'done' };
 }
 
 export function makeAttempt(level, { passed, startedAt, durationMs, errors }) {

@@ -12,8 +12,8 @@ import '../games/matrix/matrix.css';
 const BASE = '/games/matrix';
 
 // One page for the how-to-play screen (BASE) and the game (BASE/play), like Drift.
-// The game is endless. Saving reuses Quick Match's run: one session and game
-// play per game, and the catalog's levels are saved as milestones (see MatrixBoard).
+// Saving reuses Quick Match's run: one session and game play per game, and one
+// level attempt per level reached (see MatrixBoard).
 export default function MatrixPage({ playerId }) {
   const navigate = useNavigate();
   const sub = useLocation()
@@ -23,7 +23,7 @@ export default function MatrixPage({ playerId }) {
   const [error, setError] = useState(null);
   const [phase, setPhase] = useState('starting'); // starting | playing | finishing | complete
   const [gameKey, setGameKey] = useState(0);
-  const [best, setBest] = useState(0);
+  const [result, setResult] = useState({ won: false, levelsPassed: 0 });
   const run = useRef(null);
   const saves = useRef(Promise.resolve());
 
@@ -54,7 +54,7 @@ export default function MatrixPage({ playerId }) {
     run.current = current;
     saves.current = Promise.resolve();
     setPhase('starting');
-    setBest(0);
+    setResult({ won: false, levelsPassed: 0 });
     setError(null);
     // Start on the next tick, so an effect that is set up and torn down at once
     // (React's dev StrictMode) never opens a session.
@@ -74,15 +74,15 @@ export default function MatrixPage({ playerId }) {
     };
   }, [sub, game, gameKey, playerId]);
 
-  // Milestone levels are saved in the background, in order, while the game goes on.
+  // Levels are saved in the background, in order, while the game goes on.
   function onLevelEnd(attempt) {
     const current = run.current;
     saves.current = saves.current.then(() => current.saveAttempt(attempt));
   }
 
-  async function onGameEnd({ best: longest }) {
+  async function onGameEnd(ended) {
     const current = run.current;
-    setBest(longest);
+    setResult(ended);
     setPhase('finishing');
     try {
       await saves.current;
@@ -97,7 +97,7 @@ export default function MatrixPage({ playerId }) {
   function retryFinish() {
     setError(null);
     saves.current = saves.current.catch(() => {});
-    onGameEnd({ best });
+    onGameEnd(result);
   }
 
   if (sub !== '' && sub !== 'play') return <Navigate to={BASE} replace />;
@@ -109,6 +109,7 @@ export default function MatrixPage({ playerId }) {
           <p className="eyebrow-dark">Memory</p>
           <h1>{GAME_NAME}</h1>
         </div>
+        {game && <span className="qm-level-label">{game.levels.length} levels</span>}
       </header>
       <ErrorMessage error={error} />
       {!game && !error && <p role="status">Loading game…</p>}
@@ -146,9 +147,9 @@ export default function MatrixPage({ playerId }) {
       {game && sub === 'play' && phase === 'complete' && (
         <div className="qm-panel qm-centered">
           <p className="eyebrow-dark">Results saved</p>
-          <h2>Score: {best}</h2>
+          <h2>{result.won ? 'You passed every level!' : `Level ${result.levelsPassed} reached`}</h2>
           <p>
-            You remembered a pattern of {best} {best === 1 ? 'tile' : 'tiles'}.
+            You passed {result.levelsPassed} of {game.levels.length} levels.
           </p>
           <div className="button-row">
             <button type="button" onClick={() => setGameKey((k) => k + 1)}>
