@@ -1,9 +1,19 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
+import GoalsPanel from './GoalsPanel.jsx';
 import { LevelTrail, Seal } from './Habitats.jsx';
 import Icon from './Icons.jsx';
 import { BinBars, SaveStatus } from './LevelDoneCard.jsx';
 import MemoryAgePanel from './MemoryAgePanel.jsx';
+import {
+  BIN_WORDS,
+  bestDetailScore,
+  closestCaught,
+  closestFromServer,
+  nextGoal,
+  readGoals,
+  recordRun,
+} from './goals.js';
 
 /** The trail of levels: cleared, missed, or not reached. */
 export function LevelMap({ log, levelCount }) {
@@ -34,7 +44,7 @@ function Tile({ label, value, of }) {
  * @param {{ log: object[], levelCount: number, stats: object, previousBest: number | null,
  *   saveStatus: string, onRetrySave: () => void, memoryAge: { state, data },
  *   onRetryMemoryAge: () => void, onPlayAgain: () => void, playAgainDisabled: boolean,
- *   onPractice: () => void, statsHref?: string }} props
+ *   onPractice: () => void, statsHref?: string, profileKey?: string }} props
  */
 export default function RunSummary({
   log,
@@ -49,12 +59,30 @@ export default function RunSummary({
   playAgainDisabled,
   onPractice,
   statsHref = '/stats',
+  profileKey = 'me',
 }) {
   const headingRef = useRef(null);
   useEffect(() => {
     const frame = requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, []);
+
+  // Secondary goals. What this browser remembered is read once, before this run is added to it.
+  const runClosest = useMemo(() => closestCaught(stats.lureByBin), [stats.lureByBin]);
+  const before = useMemo(() => readGoals(profileKey), [profileKey]);
+  const goal = useMemo(() => nextGoal(log, runClosest), [log, runClosest]);
+  const recorded = useRef(null);
+  useEffect(() => {
+    if (recorded.current) return;
+    recorded.current = recordRun(profileKey, { closestBin: runClosest, goalText: goal.text });
+  }, [profileKey, runClosest, goal.text]);
+  const known = [runClosest, before.closestBin, closestFromServer(memoryAge.data)].filter(
+    (b) => b !== null
+  );
+  const closestEver = known.length ? Math.min(...known) : null;
+  const improvedClosest =
+    runClosest !== null && (before.closestBin === null || runClosest < before.closestBin);
+  const detail = bestDetailScore(memoryAge.data);
 
   const reached = log.at(-1)?.levelNumber ?? 0;
   const cleared = stats.levelsPassed === levelCount;
@@ -64,6 +92,8 @@ export default function RunSummary({
   const repeat = stats.byType.repeat;
   const fresh = stats.byType.new;
   const seconds = stats.meanRtMs === null ? '–' : `${(stats.meanRtMs / 1000).toFixed(2)} s`;
+  const firstMark = !newBest && (previousBest === null || previousBest === 0) && best > 0;
+  const personalBest = newBest || firstMark || (improvedClosest && before.closestBin !== null);
   const playAgainWhy =
     saveStatus === 'error'
       ? 'Retry the save first'
@@ -95,6 +125,30 @@ export default function RunSummary({
             <span className="la-chip">Best: level {Math.max(previousBest, best)}</span>
           )}
         </p>
+        {personalBest && (
+          <div className="la-pb" role="status" data-la-personal-best>
+            <span className="la-pb-ring" aria-hidden="true" />
+            <span className="la-pb-star" aria-hidden="true">
+              <Icon name="star" size={18} />
+            </span>
+            <span className="la-pb-text">
+              <b>
+                {newBest
+                  ? 'New personal best'
+                  : firstMark
+                    ? 'First mark on your trail'
+                    : 'New personal best'}
+              </b>
+              <span>
+                {newBest
+                  ? `Level ${best}, your highest yet.`
+                  : firstMark
+                    ? `Level ${best} is now your mark to beat.`
+                    : `Closest lookalike caught so far: ${BIN_WORDS[runClosest].toLowerCase()}.`}
+              </span>
+            </span>
+          </div>
+        )}
         <LevelMap log={log} levelCount={levelCount} />
         <div className="la-summary-actions">
           <button
@@ -130,6 +184,13 @@ export default function RunSummary({
             <Tile label="Avg. answer" value={seconds} />
           </dl>
           <BinBars bins={stats.lureByBin} caption="Lookalikes caught, by how alike they were" />
+          <GoalsPanel
+            compact
+            detail={detail}
+            closestBin={closestEver}
+            goalText={goal.text}
+            loading={memoryAge.state === 'waiting' || memoryAge.state === 'loading'}
+          />
           <SaveStatus
             status={saveStatus}
             onRetry={onRetrySave}

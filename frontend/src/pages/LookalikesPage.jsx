@@ -17,6 +17,7 @@ import { EMPTY_CHECK_IN, toCheckIn } from '../components/checkIn.js';
 import { createRng } from '../games/drift/random.js';
 import { createPlayRecorder } from '../games/drift/playRecorder.js';
 import Creature, { CreatureRings } from '../games/lookalikes/Creature.jsx';
+import GoalsPanel from '../games/lookalikes/GoalsPanel.jsx';
 import { LevelTrail, habitatFor, habitatStyle } from '../games/lookalikes/Habitats.jsx';
 import Icon from '../games/lookalikes/Icons.jsx';
 import LookalikesGame from '../games/lookalikes/LookalikesGame.jsx';
@@ -24,11 +25,16 @@ import LookalikesTutorial from '../games/lookalikes/LookalikesTutorial.jsx';
 import MemoryAgePanel from '../games/lookalikes/MemoryAgePanel.jsx';
 import PracticeMode from '../games/lookalikes/PracticeMode.jsx';
 import { diffParts, encode, randomCreature } from '../games/lookalikes/creatures.js';
+import { bestDetailScore, closestFromServer, readGoals } from '../games/lookalikes/goals.js';
 import { makeLure } from '../games/lookalikes/lures.js';
+import { warmFonts } from '../games/lookalikes/warmFonts.js';
 import { makeLookalikesApi } from '../games/lookalikes/recorder.js';
 import { attemptPayload, levelResult, trialRows } from '../games/lookalikes/scoring.js';
 import { GAME_NAME, findGame, prepareLevels } from '../games/lookalikes/settings.js';
 import '../games/lookalikes/lookalikes.css';
+
+// The page is part of the main bundle, so this runs at app start (login screen), in idle time.
+warmFonts();
 
 const CLIENT = {
   startSession,
@@ -80,6 +86,7 @@ function usePlate() {
 }
 
 function Landing({
+  profileKey,
   game,
   levels,
   best,
@@ -92,6 +99,11 @@ function Landing({
   onTutorial,
 }) {
   const plate = usePlate();
+  const remembered = useMemo(() => readGoals(profileKey), [profileKey]);
+  const detail = bestDetailScore(memoryAge.data);
+  const serverClosest = closestFromServer(memoryAge.data);
+  const closestKnown = [remembered.closestBin, serverClosest].filter((b) => b !== null);
+  const closestBin = closestKnown.length ? Math.min(...closestKnown) : null;
   const bestLevel = best.state === 'ready' ? best.value : 0;
   const nextLevel = Math.min(levels.length, bestLevel + 1);
   const nextHabitat = habitatFor(nextLevel);
@@ -174,68 +186,81 @@ function Landing({
         </div>
       </div>
 
-      <ul className="la-howto" aria-label="How to play">
-        {HOW_TO.map(([key, title, text, keys]) => (
-          <li key={key} className={`la-howto-${key}`}>
-            <span className="la-answer-icon" aria-hidden="true">
-              <Icon name={key} size={22} />
-            </span>
-            <b>{title}</b>
-            <span>{text}</span>
-            <span className="la-howto-keys">
-              Keys <kbd>{keys[0]}</kbd> <kbd>{keys[1]}</kbd>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <div className="la-landing-cols">
+        <div className="la-landing-col">
+          <ul className="la-howto" aria-label="How to play">
+            {HOW_TO.map(([key, title, text, keys]) => (
+              <li key={key} className={`la-howto-${key}`}>
+                <span className="la-answer-icon" aria-hidden="true">
+                  <Icon name={key} size={22} />
+                </span>
+                <b>{title}</b>
+                <span>{text}</span>
+                <span className="la-howto-keys">
+                  Keys <kbd>{keys[0]}</kbd> <kbd>{keys[1]}</kbd>
+                </span>
+              </li>
+            ))}
+          </ul>
 
-      <div className="la-panel la-trailcard">
-        <div className="la-trailcard-head">
-          <h2>Your field trail</h2>
-          {best.state === 'loading' && <p className="la-muted la-small">Loading…</p>}
-          {best.state === 'error' && (
-            <p className="la-muted la-small">Couldn&apos;t load your best score.</p>
-          )}
-          {best.state === 'ready' && (
-            <p className="la-best">
-              {best.value > 0 ? (
-                <>
-                  <span className="la-best-value">Level {best.value}</span>
-                  <span className="la-muted la-small">highest level cleared</span>
-                </>
-              ) : (
-                <span className="la-muted la-small">No runs yet. Your first run sets it.</span>
+          <div className="la-panel la-trailcard">
+            <div className="la-trailcard-head">
+              <h2>Your field trail</h2>
+              {best.state === 'loading' && <p className="la-muted la-small">Loading…</p>}
+              {best.state === 'error' && (
+                <p className="la-muted la-small">Couldn&apos;t load your best score.</p>
               )}
+              {best.state === 'ready' && (
+                <p className="la-best">
+                  {best.value > 0 ? (
+                    <>
+                      <span className="la-best-value">Level {best.value}</span>
+                      <span className="la-muted la-small">highest level cleared</span>
+                    </>
+                  ) : (
+                    <span className="la-muted la-small">No runs yet. Your first run sets it.</span>
+                  )}
+                </p>
+              )}
+            </div>
+            <LevelTrail
+              count={levels.length}
+              statusOf={(n) => (n <= bestLevel ? 'passed' : n === nextLevel ? 'current' : 'todo')}
+            />
+            <p className="la-trailcard-next">
+              <Icon name={nextHabitat.icon} size={16} />
+              <span>
+                Next stop: level {nextLevel}, <b>{nextHabitat.name}</b>
+              </span>
             </p>
-          )}
-        </div>
-        <LevelTrail
-          count={levels.length}
-          statusOf={(n) => (n <= bestLevel ? 'passed' : n === nextLevel ? 'current' : 'todo')}
-        />
-        <p className="la-trailcard-next">
-          <Icon name={nextHabitat.icon} size={16} />
-          <span>
-            Next stop: level {nextLevel}, <b>{nextHabitat.name}</b>
-          </span>
-        </p>
-      </div>
+          </div>
 
-      <div className="la-landing-grid">
-        <MemoryAgePanel
-          state={memoryAge.state}
-          data={memoryAge.data}
-          onRetry={onRetryMemoryAge}
-          compact
-        />
-        <div className="la-landing-side">
-          <div className="la-panel">
-            <h2>Before you start</h2>
-            <p className="la-muted la-small">
-              Keys: <kbd>1</kbd> or <kbd>N</kbd> New, <kbd>2</kbd> or <kbd>L</kbd> Lookalike,{' '}
-              <kbd>3</kbd> or <kbd>S</kbd> Seen. <kbd>Esc</kbd> pauses.
-            </p>
-            <SessionCheckIn value={checkIn} onChange={onCheckIn} />
+          <GoalsPanel
+            detail={detail}
+            closestBin={closestBin}
+            goalText={remembered.goal}
+            loading={memoryAge.state === 'loading'}
+            compact
+          />
+        </div>
+        <div className="la-landing-col">
+          <div className="la-landing-grid">
+            <MemoryAgePanel
+              state={memoryAge.state}
+              data={memoryAge.data}
+              onRetry={onRetryMemoryAge}
+              compact
+            />
+            <div className="la-landing-side">
+              <div className="la-panel">
+                <h2>Before you start</h2>
+                <p className="la-muted la-small">
+                  Keys: <kbd>1</kbd> or <kbd>N</kbd> New, <kbd>2</kbd> or <kbd>L</kbd> Lookalike,{' '}
+                  <kbd>3</kbd> or <kbd>S</kbd> Seen. <kbd>Esc</kbd> pauses.
+                </p>
+                <SessionCheckIn value={checkIn} onChange={onCheckIn} />
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -592,6 +617,7 @@ export default function LookalikesPage({ playerId }) {
         onQuit={leave}
         sessionId={playing.sessionId}
         playId={playing.playId}
+        profileKey={String(playerId)}
       />
     );
   }
@@ -620,6 +646,7 @@ export default function LookalikesPage({ playerId }) {
 
   return (
     <Landing
+      profileKey={String(playerId)}
       game={loaded.game}
       levels={loaded.levels}
       best={best}

@@ -13,6 +13,42 @@ export const LARGE_PARTS = ['body', 'back', 'pattern'];
 const BIN3_PARTS = ['body', 'back', 'pattern', 'tail', 'limbs'];
 const BIN2_PARTS = ['antennae', 'eyes', 'mouth'];
 
+/**
+ * Edits that are too subtle to see at 160 px. Measured as the share of pixels whose grayscale
+ * differs by 26/255 or more between the source and the lure, over 8 families x 8 random
+ * surroundings x 2 variants for every edit. Anything whose smallest share fell below
+ * MIN_VISIBLE_SHARE_MARGIN is listed here and never used by a single-edit lure (bins 1-3):
+ * the spec asks for at least MIN_VISIBLE_SHARE (1.5%), and the margin covers surroundings that
+ * were not sampled. Keyed by part: variant flips by type index, type changes as 'from>to'.
+ * Re-measure and update this table if creatureArt.js changes (see lures.test.js).
+ */
+export const MIN_VISIBLE_SHARE = 0.015;
+export const MIN_VISIBLE_SHARE_MARGIN = 0.016;
+export const SUBTLE_VARIANT_FLIPS = {
+  body: [0, 2, 3],
+  back: [1, 2, 4],
+  pattern: [0, 3],
+  tail: [1],
+  limbs: [4],
+};
+export const SUBTLE_TYPE_CHANGES = {
+  back: ['1>4', '3>1', '3>4', '4>0', '4>1', '4>3'],
+  pattern: ['3>0', '3>5', '5>3'],
+  tail: ['0>1', '1>0', '1>2', '1>3', '2>3', '3>1', '3>2'],
+  antennae: ['0>1', '0>3', '0>4', '1>0', '4>0', '4>3'],
+  eyes: ['0>1', '1>0'],
+};
+
+/** True when flipping the variant of `part` of type `t` is too subtle to see. */
+export function isSubtleVariantFlip(part, t) {
+  return (SUBTLE_VARIANT_FLIPS[part] || []).includes(t);
+}
+
+/** True when changing `part` from type `from` to type `to` is too subtle to see. */
+export function isSubtleTypeChange(part, from, to) {
+  return (SUBTLE_TYPE_CHANGES[part] || []).includes(`${from}>${to}`);
+}
+
 const band100 = (bin) => BINS[bin].map((x) => Math.round(x * 100));
 
 /** True when `d` (a distance) lies inside the band of `bin`. */
@@ -22,13 +58,17 @@ export function inBin(d, bin) {
   return d100 >= lo && d100 <= hi;
 }
 
-function changeType(rng, parts, part) {
+// Any other type, uniformly; the variant (count, tip, edge ...) is kept. With `visible`, types that
+// would make a too-subtle edit are skipped; returns false when none is left.
+function changeType(rng, parts, part, visible = false) {
   const [t, v] = parts[part];
-  const count = PART_TYPES[part].length;
-  // Any other type, uniformly; the variant (count, tip, edge ...) is kept.
-  let next = rng.int(0, count - 2);
-  if (next >= t) next += 1;
-  parts[part] = [next, v];
+  const targets = [];
+  for (let k = 0; k < PART_TYPES[part].length; k++) {
+    if (k !== t && !(visible && isSubtleTypeChange(part, t, k))) targets.push(k);
+  }
+  if (!targets.length) return false;
+  parts[part] = [targets[rng.int(0, targets.length - 1)], v];
+  return true;
 }
 
 function pickDistinct(rng, pool, n) {
@@ -42,7 +82,8 @@ function pickDistinct(rng, pool, n) {
  *  - bin 3: one type of body/back/pattern/tail/limbs
  *  - bin 2: one type of antennae/eyes/mouth
  *  - bin 1: one variant of any part
- * Retries (with the same rng) until the distance is inside the band.
+ * Bins 1-3 never use an edit listed as too subtle to see (SUBTLE_*). Retries (with the same rng)
+ * until the distance is inside the band.
  */
 export function makeLure(rng, source, bin) {
   if (!BINS[bin]) throw new Error(`Unknown lure bin ${bin}`);
@@ -53,11 +94,12 @@ export function makeLure(rng, source, bin) {
     for (const p of PARTS) parts[p] = [...source.parts[p]];
     if (bin === 1) {
       const part = PARTS[rng.int(0, PARTS.length - 1)];
+      if (isSubtleVariantFlip(part, parts[part][0])) continue;
       parts[part] = [parts[part][0], 1 - parts[part][1]];
     } else if (bin === 2) {
-      changeType(rng, parts, BIN2_PARTS[rng.int(0, BIN2_PARTS.length - 1)]);
+      if (!changeType(rng, parts, BIN2_PARTS[rng.int(0, BIN2_PARTS.length - 1)], true)) continue;
     } else if (bin === 3) {
-      changeType(rng, parts, BIN3_PARTS[rng.int(0, BIN3_PARTS.length - 1)]);
+      if (!changeType(rng, parts, BIN3_PARTS[rng.int(0, BIN3_PARTS.length - 1)], true)) continue;
     } else if (bin === 4) {
       for (const p of pickDistinct(rng, PARTS, 2)) changeType(rng, parts, p);
     } else {

@@ -1,13 +1,7 @@
+import { BIN_WORDS } from './goals.js';
 import Icon from './Icons.jsx';
 
-/** Plain words for each lure bin, from the farthest (5) to the closest (1). */
-export const BIN_WORDS = {
-  5: 'Three parts',
-  4: 'Two parts',
-  3: 'One big part',
-  2: 'One small part',
-  1: 'One tiny tweak',
-};
+export { BIN_WORDS };
 
 function Progress({ done, total, label }) {
   const fraction = total ? Math.min(1, done / total) : 0;

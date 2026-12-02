@@ -1289,10 +1289,13 @@ function build(c) {
 
 // ------------------------------------------------------------------------------ memo (LRU)
 
-export const ART_CACHE_SIZE = 64;
+// Enough for the creatures a stage, a review card and the next draw use at once; an older one
+// (a review's earlier creature) is just drawn again. A bigger cache only held on to memory
+// (about 100 KB a drawing).
+export const ART_CACHE_SIZE = 24;
 const cache = new Map();
 
-/** Creature -> { viewBox, shapes, boxes }. Memoised by code (least recently used, cap 64). */
+/** Creature -> { viewBox, shapes, boxes }. Memoised by code (least recently used, capped). */
 export function creatureShapes(c) {
   const code = encode(c);
   const hit = cache.get(code);

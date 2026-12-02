@@ -168,6 +168,7 @@ export default function LookalikesGame({
   onQuit,
   sessionId = null,
   playId = null,
+  profileKey = 'me',
   // other modes
   renderIntro,
   renderOver,
@@ -228,6 +229,15 @@ export default function LookalikesGame({
     if (phase !== 'review' || !item) return null;
     return comparisonFor(item, state.items.slice(0, state.index), (i) => findItem(state, i));
   }, [phase, item, state]);
+
+  // Slips of this kind of creature so far in the level, this one included (for the review tip).
+  const sameTypeSlips = useMemo(() => {
+    if (phase !== 'review' || !item || mode === 'tutorial') return 0;
+    return state.answers.reduce((n, answer, i) => {
+      const it = state.items[i];
+      return it && it.type === item.type && answer.response !== it.expected ? n + 1 : n;
+    }, 0);
+  }, [phase, item, mode, state.answers, state.items]);
 
   const doneEntry = phase === 'levelDone' ? state.log.at(-1) : null;
   const doneStats = useMemo(
@@ -343,6 +353,7 @@ export default function LookalikesGame({
         earlier={earlier}
         feedback={feedback}
         armed={state.armed}
+        sameTypeSlips={sameTypeSlips}
         onContinue={game.proceed}
         action={reviewAction}
         continueLabel={reviewContinueLabel ?? (mode === 'practice' ? 'Next creature' : 'Continue')}
@@ -380,6 +391,7 @@ export default function LookalikesGame({
           onPlayAgain={onPlayAgain}
           playAgainDisabled={playAgainDisabled}
           onPractice={onPractice}
+          profileKey={profileKey}
         />
       );
     }
@@ -412,6 +424,8 @@ export default function LookalikesGame({
           corner={corner}
           tag={tag}
           pair={pair ? pair(game) : null}
+          paused={phase === 'paused'}
+          hold={phase === 'review'}
         />
         {overlay && <div className={`la-overlay la-overlay--${phase}`}>{overlay}</div>}
         {warmItems?.length === 2 && <WarmUp items={warmItems} onDone={markWarmed} />}

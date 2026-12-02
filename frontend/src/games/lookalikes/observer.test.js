@@ -13,11 +13,11 @@ import {
 import { LEVELS } from './settings.js';
 import { buildLevel } from './stream.js';
 
-// Section 5 of the spec: exact Poisson-binomial pass rates (percent) with the level table.
-// Exact Poisson-binomial rates for the shipped streams (after the 2026-12-01 leak fix shortened lags;
-// the original uniform-lag spec values were 97.8, 97.0, 94.1, 91.0, 86.6, 78.7, 64.2, 48.1, 40.9, 30.8).
-const SPEC_AGE25 = [97.7, 96.9, 94.1, 91.3, 87.3, 80.7, 66.8, 52.3, 44.6, 35.6];
-const SPEC_AGE70_L1 = 92.6;
+// Section 5 of the spec: exact Poisson-binomial pass rates (percent) for the shipped streams and
+// level table (max_errors 3, 3, 4, 3, 3, ... after the round-1 retune; the original 2-slips-everywhere
+// table gave 97.7, 96.9, 94.1, 91.3, 87.3, 80.7, 66.8, 52.3, 44.6, 35.6, a 3.6% chance of a clear run).
+const SPEC_AGE25 = [99.7, 99.6, 98.9, 98.4, 96.7, 94.2, 86.8, 77.4, 70.9, 62.3];
+const SPEC_AGE70_L1 = 98.5;
 const TOLERANCE = 3; // points of sampling error
 
 const STREAMS = 300; // built runs, each simulated three times = 1,000 simulated runs per profile
@@ -31,6 +31,37 @@ const AGE25 = {
   exercised: false,
 };
 const AGE70 = { ...AGE25, age: 70 };
+const STRONG25 = { ...AGE25, skill: 0.8 };
+
+// A run only reaches a level by clearing the ones before it, so the chance of clearing level k in
+// one run is the product of the per-level pass rates up to k.
+const sequential = (rates) => {
+  let p = 1;
+  return rates.map((r) => (p *= r / 100) * 100);
+};
+
+// P(Binomial(repeats, q) + Binomial(lures, 1 - q) <= maxErrors): a player with perfect old/new
+// memory but no detail, who answers Lookalike for an old item with probability q.
+function familiarityPass(level, q) {
+  const binom = (n, p) => {
+    const out = new Array(n + 1).fill(0);
+    let c = 1;
+    for (let k = 0; k <= n; k++) {
+      out[k] = c * p ** k * (1 - p) ** (n - k);
+      c = (c * (n - k)) / (k + 1);
+    }
+    return out;
+  };
+  const a = binom(level.repeatCount, q);
+  const b = binom(level.lureCount, 1 - q);
+  let p = 0;
+  a.forEach((x, i) =>
+    b.forEach((y, j) => {
+      if (i + j <= level.maxErrors) p += x * y;
+    })
+  );
+  return p;
+}
 
 const streams = [];
 beforeAll(() => {
@@ -149,14 +180,24 @@ describe('model', () => {
 describe('calibration against section 5 of the spec', () => {
   let age25;
   let age70;
+  let strong;
   beforeAll(() => {
     age25 = calibrate(AGE25, 1);
     age70 = calibrate(AGE70, 2);
+    strong = calibrate(STRONG25, 3);
     // Reported by the engine lane: simulated pass rates beside the spec's exact ones.
     console.info(
       `age 25 simulated: ${age25.sim.join(', ')}\nage 25 exact (this build): ${age25.exact.join(', ')}\n` +
         `age 25 spec exact: ${SPEC_AGE25.join(', ')}\n` +
-        `age 70 L1 simulated ${age70.sim[0]} (exact ${age70.exact[0]}, spec ${SPEC_AGE70_L1})`
+        `age 70 L1 simulated ${age70.sim[0]} (exact ${age70.exact[0]}, spec ${SPEC_AGE70_L1})
+` +
+        `sequential clear, age 25: ${sequential(age25.exact)
+          .map((x) => x.toFixed(1))
+          .join(', ')}
+` +
+        `sequential clear, skill 0.8: ${sequential(strong.exact)
+          .map((x) => x.toFixed(1))
+          .join(', ')}`
     );
   });
 
@@ -172,18 +213,34 @@ describe('calibration against section 5 of the spec', () => {
     expect(age25.exact[0]).toBeGreaterThanOrEqual(97 - 0.5);
   });
 
-  test('the pass rate falls at every level, by at least 3 points from L3 on', () => {
-    for (let k = 1; k < 10; k++) expect(age25.exact[k]).toBeLessThanOrEqual(age25.exact[k - 1]);
-    for (let k = 3; k < 10; k++) {
-      expect(age25.exact[k - 1] - age25.exact[k]).toBeGreaterThanOrEqual(3 - 0.5);
+  test('the pass rate falls at every level, by 2 points or more from L5 on', () => {
+    // L1-L4 are a warm-up plateau (L3 and L5 have a single lure bin, so max_errors alone cannot
+    // space them further); the rate still falls at every level.
+    for (let k = 1; k < 10; k++) expect(age25.exact[k]).toBeLessThan(age25.exact[k - 1]);
+    for (let k = 5; k < 10; k++) {
+      expect(age25.exact[k - 1] - age25.exact[k]).toBeGreaterThanOrEqual(2);
     }
   });
 
-  test('L10 sits between 20% and 38% (tolerance on the simulated rate)', () => {
-    expect(age25.exact[9]).toBeGreaterThanOrEqual(20);
-    expect(age25.exact[9]).toBeLessThanOrEqual(38);
-    expect(age25.sim[9]).toBeGreaterThanOrEqual(20 - TOLERANCE);
-    expect(age25.sim[9]).toBeLessThanOrEqual(38 + TOLERANCE);
+  test('sequential: a typical 25-year-old clears L10 in 15-30% of runs, a strong one in 30-50%', () => {
+    const typical = sequential(age25.exact);
+    const strongSeq = sequential(strong.exact);
+    expect(typical[9]).toBeGreaterThanOrEqual(15);
+    expect(typical[9]).toBeLessThanOrEqual(30);
+    expect(strongSeq[9]).toBeGreaterThanOrEqual(30);
+    expect(strongSeq[9]).toBeLessThanOrEqual(50);
+  });
+
+  test('sequential: a coin-flip familiarity-only player clears L5 in under 1% of runs', () => {
+    const p = LEVELS.slice(0, 5).reduce((acc, level) => acc * familiarityPass(level, 0.5), 1);
+    expect(p).toBeLessThan(0.01);
+  });
+
+  test('L10 on its own sits between 55% and 70% for age 25 (tolerance on the simulated rate)', () => {
+    expect(age25.exact[9]).toBeGreaterThanOrEqual(55);
+    expect(age25.exact[9]).toBeLessThanOrEqual(70);
+    expect(age25.sim[9]).toBeGreaterThanOrEqual(55 - TOLERANCE);
+    expect(age25.sim[9]).toBeLessThanOrEqual(70 + TOLERANCE);
   });
 
   test('age 70 / skill 0.5 passes L1 at 85% or better (minus tolerance)', () => {

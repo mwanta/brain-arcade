@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Creature from './Creature.jsx';
 import { HudButton } from './Hud.jsx';
 import Icon from './Icons.jsx';
@@ -265,6 +265,7 @@ function Coach({ game, steps }) {
         <p id="la-coach-text" className={`la-coach-text${good ? ' is-good' : ''}`}>
           {text}
         </p>
+        {step.hint && phase === 'showing' && <p className="la-coach-hint">{step.hint}</p>}
       </div>
       {holding && (
         <button
@@ -283,64 +284,204 @@ function Coach({ game, steps }) {
   );
 }
 
+/** Offered once after the lookalike lesson was missed: one more go, with a hint. */
+function RetryCard({ onRetry, onSkip }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => ref.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <section className="la-card la-retry" aria-labelledby="la-retry-title">
+      <div className="la-done-badge" aria-hidden="true">
+        <Icon name="lookalike" size={28} />
+      </div>
+      <h2 id="la-retry-title" className="la-card-title">
+        Lookalikes are the tricky one
+      </h2>
+      <p className="la-card-line">
+        Let&apos;s try one more together. This time the changed part comes with a hint.
+      </p>
+      <div className="la-card-actions">
+        <button
+          ref={ref}
+          type="button"
+          className="la-btn la-btn-primary la-btn-big"
+          data-la-action="tutorial-next"
+          onClick={onRetry}
+        >
+          One more go <Icon name="arrow" size={18} />
+        </button>
+        <button type="button" className="la-btn" onClick={onSkip}>
+          <Icon name="skip" size={18} /> Skip
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** The second round starts by itself: the card before it was the retry card. */
+function AutoBegin({ game }) {
+  const { begin } = game;
+  useEffect(() => {
+    begin();
+  }, [begin]);
+  return null;
+}
+
+/**
+ * Lets the test harness read when the tutorial started and finished: while the hook global
+ * exists (dev and VITE_LA_TEST_HOOKS builds only), its getState() gets `tutorialStartedAt` and
+ * `tutorialFinishedAt` (performance.now() ms, the clock of `onsetPerf`) in tutorial mode.
+ */
+function useTutorialClockHook(clock) {
+  useEffect(() => {
+    if (!(import.meta.env.DEV || import.meta.env.VITE_LA_TEST_HOOKS === '1')) return undefined;
+    const hook = window.__LOOKALIKES__;
+    if (!hook) return undefined;
+    hook.tutorialClock = clock.current;
+    if (!hook.tutorialWrapped) {
+      hook.tutorialWrapped = true;
+      const inner = hook.getState;
+      hook.getState = () => {
+        const state = inner();
+        const c = hook.tutorialClock;
+        if (!state || state.mode !== 'tutorial') return state;
+        return {
+          ...state,
+          tutorialStartedAt: c?.startedAt ?? null,
+          tutorialFinishedAt: c?.finishedAt ?? null,
+        };
+      };
+    }
+    return () => {
+      hook.tutorialClock = null;
+    };
+  }, [clock]);
+}
+
 /**
  * The tutorial (under 90 s, skippable): eight scripted creatures from tutorial.js in the game
  * shell, one lesson at a time (New, then Seen with the original beside it, then Lookalike with
  * the changed part ringed), each with a spotlight on the right button and a "your turn" item,
- * then a recap of the three buttons with Start game and Practice.
+ * then a recap of the three buttons with Start game and Practice. If the lookalike lesson was
+ * missed, it is repeated once, with a hint, before the recap.
  */
 export default function LookalikesTutorial({ onStartGame, onPractice, onQuit, practiceReady }) {
   const script = useMemo(() => readScript(), []);
-  const total = script.items.length;
+  const retry = useMemo(() => readScript({ buildTutorial: tutorial.buildRetry }), []);
+  const [round, setRound] = useState(0);
+  const [, bump] = useState(0);
+  const clock = useRef({
+    startedAt: null,
+    finishedAt: null,
+    missed: false,
+    skipped: false,
+    retried: false,
+  });
+  useTutorialClockHook(clock);
+
+  const active = round === 0 ? script : { ...retry, outro: script.outro };
+  const total = active.items.length;
+
+  // Called on every render of the game: records the times and whether the lesson was missed.
+  // Everything here is idempotent, so a repeated render changes nothing.
+  const track = (state) => {
+    const c = clock.current;
+    const now = performance.now();
+    if (c.startedAt === null && state.phase !== 'levelIntro') c.startedAt = now;
+    const step = active.steps[state.index];
+    if (
+      round === 0 &&
+      state.phase === 'review' &&
+      step?.concept === 'lookalike' &&
+      step.kind !== 'mix'
+    ) {
+      c.missed = true;
+    }
+    if (state.phase === 'over' && c.finishedAt === null) {
+      const offering = round === 0 && c.missed && !c.skipped && !c.retried;
+      if (!offering) c.finishedAt = now;
+    }
+  };
+
   return (
     <LookalikesGame
+      key={round}
       mode="tutorial"
-      tutorialItems={script.items}
+      tutorialItems={active.items}
       onQuit={onQuit}
-      renderIntro={(game) => <TutorialIntro game={game} script={script} />}
-      renderOver={() => (
-        <InTheGame
-          outro={script.outro}
-          onStartGame={onStartGame}
-          onPractice={onPractice}
-          practiceReady={practiceReady}
-        />
-      )}
-      coach={(game) =>
-        game.state.phase === 'levelIntro' || game.state.phase === 'over' ? null : (
-          <Coach game={game} steps={script.steps} />
+      renderIntro={(game) =>
+        round === 0 ? <TutorialIntro game={game} script={script} /> : <AutoBegin game={game} />
+      }
+      renderOver={() =>
+        round === 0 && clock.current.missed && !clock.current.skipped && !clock.current.retried ? (
+          <RetryCard
+            onRetry={() => {
+              clock.current.retried = true;
+              setRound(1);
+            }}
+            onSkip={() => {
+              clock.current.skipped = true;
+              clock.current.finishedAt ??= performance.now();
+              bump((n) => n + 1);
+            }}
+          />
+        ) : (
+          <InTheGame
+            outro={script.outro}
+            onStartGame={onStartGame}
+            onPractice={onPractice}
+            practiceReady={practiceReady}
+          />
         )
       }
-      hud={(game) => ({
-        title: 'Tutorial',
-        subtitle: 'Learn the three answers',
-        progress:
-          game.state.phase === 'over'
-            ? null
-            : {
-                done: game.state.phase === 'levelIntro' ? 0 : game.state.index + 1,
-                total,
-                label: 'Creature',
-              },
-        extra:
-          game.state.phase === 'over' ? null : (
-            <HudButton icon="skip" label="Skip" action="tutorial-skip" onClick={game.skip} />
-          ),
-      })}
+      coach={(game) =>
+        game.state.phase === 'levelIntro' || game.state.phase === 'over' ? null : (
+          <Coach game={game} steps={active.steps} />
+        )
+      }
+      hud={(game) => {
+        track(game.state);
+        return {
+          title: 'Tutorial',
+          subtitle: 'Learn the three answers',
+          progress:
+            game.state.phase === 'over'
+              ? null
+              : {
+                  done: game.state.phase === 'levelIntro' ? 0 : game.state.index + 1,
+                  total,
+                  label: 'Creature',
+                },
+          extra:
+            game.state.phase === 'over' ? null : (
+              <HudButton
+                icon="skip"
+                label="Skip"
+                action="tutorial-skip"
+                onClick={() => {
+                  clock.current.skipped = true;
+                  game.skip();
+                }}
+              />
+            ),
+        };
+      }}
       announce={(game) => {
         const { phase } = game.state;
         if (phase === 'levelIntro' || phase === 'over' || phase === 'gap') return null;
-        const { text } = coachText(game.state, script.steps);
+        const { text } = coachText(game.state, active.steps);
         return phase === 'showing' ? `Creature ${game.state.index + 1} of ${total}. ${text}` : text;
       }}
       pair={(game) => {
         const { phase, index } = game.state;
-        const step = script.steps[index];
+        const step = active.steps[index];
         if (!step?.reference || (phase !== 'showing' && phase !== 'ack')) return null;
-        const item = script.items[step.reference - 1];
+        const item = active.items[step.reference - 1];
         return item ? { item, rings: step.changed, relation: step.compare } : null;
       }}
-      spotlight={(game) => script.steps[game.state.index]?.spotlight ?? null}
+      spotlight={(game) => active.steps[game.state.index]?.spotlight ?? null}
       reviewAction="tutorial-next"
       reviewContinueLabel="Next"
     />

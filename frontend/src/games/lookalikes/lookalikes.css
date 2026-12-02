@@ -283,12 +283,23 @@
   font-weight: 600;
   font-size: 0.95rem;
   box-shadow: 0 1px 0 rgb(43 45 66 / 0.08);
-  transition:
-    border-color 120ms,
-    background-color 120ms;
+  position: relative;
+  transition: transform 120ms ease-out;
 }
-.la-hud-btn:hover {
-  border-color: var(--la-ink);
+/* hover: a stacked outline layer cross-fades in (opacity only, no colour transition) */
+.la-hud-btn::after {
+  content: '';
+  position: absolute;
+  inset: -1.5px;
+  border-radius: 12px;
+  border: 1.5px solid var(--la-ink);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease-out;
+}
+.la-hud-btn:hover::after,
+.la-hud-btn:focus-visible::after {
+  opacity: 1;
 }
 .la-hud-btn[aria-disabled='true'] {
   opacity: 0.45;
@@ -400,15 +411,28 @@
   z-index: 1;
 }
 .la-timer-fill {
+  position: relative;
   height: 100%;
   background: var(--la-timer);
   transform-origin: left;
-  animation-name: la-timer, la-timer-colour;
+  animation-name: la-timer;
   animation-timing-function: linear;
   animation-fill-mode: forwards;
 }
+/* the "running low" colour is a second layer that fades in (opacity), not a colour animation */
+.la-timer-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--la-timer-low);
+  opacity: 0;
+  animation: la-timer-warn linear forwards;
+  animation-duration: inherit;
+}
 .la-timer--paused .la-timer-fill,
-.la-timer--frozen .la-timer-fill {
+.la-timer--paused .la-timer-fill::after,
+.la-timer--frozen .la-timer-fill,
+.la-timer--frozen .la-timer-fill::after {
   animation-play-state: paused;
 }
 .la-timer--frozen .la-timer-fill {
@@ -422,13 +446,13 @@
     transform: scaleX(0);
   }
 }
-@keyframes la-timer-colour {
+@keyframes la-timer-warn {
   0%,
   70% {
-    background-color: var(--la-timer);
+    opacity: 0;
   }
   100% {
-    background-color: var(--la-timer-low);
+    opacity: 1;
   }
 }
 
@@ -533,9 +557,7 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
-  transition:
-    transform 70ms ease-out,
-    box-shadow 70ms ease-out;
+  transition: transform 70ms ease-out;
 }
 .la-answer:hover {
   transform: translateY(-1px);
@@ -836,10 +858,7 @@
   font-size: 1rem;
   text-decoration: none;
   cursor: pointer;
-  transition:
-    background-color 120ms,
-    border-color 120ms,
-    transform 80ms;
+  transition: transform 80ms ease-out;
 }
 .la-btn:hover {
   border-color: var(--la-ink);
@@ -3105,5 +3124,326 @@
   .la-stage-tag,
   .la-habitat-chip {
     border: 1px solid CanvasText;
+  }
+}
+
+/* ==== round 1 ================================================================================ */
+
+/* ---- pause: the creature is gone at once, the card is opaque ---------------------------------- */
+.la-stage.is-paused .la-slot,
+.la-stage.is-paused .la-stamp,
+.la-stage.is-paused .la-rings--stage,
+.la-stage.is-paused .la-pair-ref,
+.la-stage.is-paused .la-pair-cap {
+  visibility: hidden;
+  opacity: 0;
+  transition: none;
+}
+.la-overlay--paused {
+  background: var(--la-desk);
+}
+.la-pause {
+  background: #fff;
+  color: var(--la-ink);
+  border: 2px solid var(--la-ink-line);
+  box-shadow: 0 18px 40px -22px rgb(43 45 66 / 0.7);
+}
+.la-pause .la-card-title,
+.la-pause .la-card-line {
+  color: var(--la-ink);
+}
+.la-pause .la-card-line {
+  font-size: 1rem;
+}
+.la-pause .la-muted {
+  color: var(--la-ink-soft);
+}
+
+/* ---- slip review: teach the rule -------------------------------------------------------------- */
+.la-review-fig.is-dim .la-review-art {
+  opacity: 0.5;
+}
+.la-review-note {
+  color: var(--la-ink-soft);
+  font-style: italic;
+}
+.la-review-tip {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--la-ink-wash);
+  border-left: 4px solid var(--la-look);
+  color: var(--la-ink);
+  font-size: 0.9rem;
+  line-height: 1.35;
+  text-align: left;
+}
+
+/* ---- level up: the next habitat unlocks -------------------------------------------------------- */
+.la-done-next[data-la-unlock] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--la-good);
+  animation: la-unlock 420ms ease-out 700ms both;
+}
+@keyframes la-unlock {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.la-done.is-passed .la-seal {
+  position: relative;
+}
+.la-done.is-passed .la-seal::after {
+  /* a second, wider ring that follows the burst */
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--la-hab);
+  opacity: 0;
+  animation: la-burst 900ms ease-out 360ms both;
+}
+
+/* ---- summary: a personal-best moment ---------------------------------------------------------- */
+.la-pb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 999px;
+  background: #fff6dc;
+  border: 1.5px solid #e9b949;
+  color: var(--la-ink);
+  text-align: left;
+  animation: la-pop 420ms cubic-bezier(0.2, 1.4, 0.4, 1) 250ms both;
+}
+.la-pb-star {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #e9b949;
+  color: #fff;
+}
+.la-pb-ring {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 3px solid #e9b949;
+  opacity: 0;
+  animation: la-burst 900ms ease-out 450ms both;
+}
+.la-pb-text {
+  display: grid;
+  gap: 1px;
+  font-size: 0.85rem;
+}
+.la-pb-text b {
+  font-size: 0.95rem;
+}
+
+/* ---- small goals -------------------------------------------------------------------------------- */
+.la-goals {
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--la-paper-hi);
+  border: 1px solid rgb(43 45 66 / 0.12);
+  box-shadow: var(--shadow);
+  text-align: left;
+  color: var(--la-ink);
+}
+.la-goals-title {
+  margin: 0 0 6px;
+  font-family: var(--la-serif);
+  font-size: 1.05rem;
+}
+.la-goals-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+.la-goals-list div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+}
+.la-goals-list dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: var(--la-ink-soft);
+}
+.la-goals-list dd {
+  margin: 0;
+  font-weight: 700;
+  font-size: 0.95rem;
+  text-align: right;
+}
+.la-goals-next {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed rgb(43 45 66 / 0.2);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.la-goals-next svg {
+  flex: none;
+  margin-top: 3px;
+  color: var(--la-look);
+}
+.la-summary-col .la-goals {
+  box-shadow: none;
+}
+
+/* ---- tutorial coach: the hint ------------------------------------------------------------------- */
+.la-coach-hint {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  color: var(--la-ink-soft);
+}
+.la-coach-hint b {
+  color: var(--la-look);
+}
+
+/* ---- phone HUD: the subtitle wraps instead of truncating ---------------------------------------- */
+@media (max-width: 700px) and (min-height: 540px) {
+  .la-hud-subtitle {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 0.8rem;
+    line-height: 1.25;
+  }
+}
+
+/* ---- landscape phones: bigger answer targets ----------------------------------------------------- */
+@media (max-height: 539px) {
+  .la-answer {
+    min-height: 64px;
+  }
+}
+
+/* ---- landing: fits 1280x800 without scrolling ----------------------------------------------------- */
+.la-landing-cols,
+.la-landing-col {
+  display: grid;
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+@media (min-width: 1000px) and (min-height: 700px) {
+  .la-landing {
+    gap: 12px;
+  }
+  .la-hero {
+    padding: 14px 24px;
+    gap: 14px;
+  }
+  .la-hero-title {
+    font-size: 2.6rem;
+  }
+  .la-hero-tagline {
+    margin-top: 4px;
+    font-size: 0.95rem;
+    line-height: 1.35;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .la-hero-meta {
+    margin-top: 8px;
+  }
+  .la-hero-actions {
+    margin-top: 10px;
+  }
+  .la-plate {
+    max-width: 300px;
+    margin-left: auto;
+    padding: 8px;
+  }
+  .la-landing-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    align-items: start;
+  }
+  .la-landing-col {
+    gap: 12px;
+  }
+  .la-howto {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .la-howto li {
+    padding: 8px 12px;
+    border-top-width: 0;
+    border-left: 5px solid var(--ans);
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .la-howto .la-answer-icon {
+    width: 34px;
+    height: 34px;
+    grid-row: 1 / 3;
+  }
+  .la-howto li > span:nth-child(3) {
+    grid-column: 2;
+    font-size: 0.82rem;
+    line-height: 1.25;
+  }
+  .la-howto-keys {
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .la-trailcard .la-trail {
+    max-height: 96px;
+  }
+  .la-landing-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .la-landing .la-panel {
+    padding: 12px 16px;
+  }
+  .la-landing .la-ma {
+    padding: 12px 16px;
+  }
+}
+
+/* ---- reduced motion: the cues stay, the motion goes ---------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .la-done-next[data-la-unlock],
+  .la-pb {
+    animation: la-fade 120ms linear both;
+  }
+  .la-done.is-passed .la-seal::after,
+  .la-pb-ring {
+    animation: none;
+    display: none;
+  }
+  .la-hud-btn,
+  .la-hud-btn::after {
+    transition: none;
+  }
+  .la-timer-fill::after {
+    animation-timing-function: steps(3, end);
   }
 }

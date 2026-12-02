@@ -40,19 +40,20 @@ NOW = datetime(2026, 12, 1, 12, 0)
 # Must match the level table in spec section 1 (update both together).
 # (trials, repeats, lures, lag_min, lag_max, lure_bin_min, lure_bin_max, close_lure_count, max_errors)
 LEVELS = [
-    (20, 4, 4, 2, 5, 5, 5, 4, 2),
-    (20, 4, 4, 2, 6, 4, 5, 2, 2),
-    (22, 4, 5, 3, 8, 4, 4, 5, 2),
-    (22, 4, 5, 3, 9, 3, 4, 3, 2),
-    (24, 5, 5, 4, 10, 3, 3, 5, 2),
-    (24, 5, 5, 4, 12, 2, 3, 3, 2),
-    (26, 5, 6, 5, 13, 2, 2, 6, 2),
-    (26, 5, 6, 6, 15, 1, 2, 3, 2),
-    (28, 6, 6, 6, 16, 1, 2, 4, 2),
-    (28, 6, 6, 7, 18, 1, 1, 6, 2),
+    (20, 4, 4, 2, 5, 5, 5, 4, 3),
+    (20, 4, 4, 2, 6, 4, 5, 2, 3),
+    (22, 4, 5, 3, 8, 4, 4, 5, 3),
+    (22, 4, 5, 3, 9, 3, 4, 2, 3),
+    (24, 5, 5, 4, 10, 3, 3, 5, 3),
+    (24, 5, 5, 4, 12, 2, 3, 3, 3),
+    (26, 5, 6, 5, 13, 2, 2, 6, 3),
+    (26, 5, 6, 6, 15, 1, 2, 3, 3),
+    (28, 6, 6, 6, 16, 1, 2, 4, 3),
+    (28, 6, 6, 7, 18, 1, 1, 6, 3),
 ]
 NORM_PLAYERS, TEST_PLAYERS, PLAYS_EACH = 300, 400, 3
 INTERIOR = (25, 65)  # true ages the coverage band is checked on
+RECOVERY_SEEDS = (20261201, 1, 2, 3)
 AGE_BANDS = ((18, 24), (25, 34), (35, 44), (45, 54), (55, 65), (66, 80))
 STREAMS_PER_LEVEL = 40  # each play draws its level streams from this pool
 
@@ -234,8 +235,18 @@ def run_recovery(seed, stop_after_failed_level=True):
 def outcome():
     if not RESPONSE_MODEL.exists():
         pytest.skip("responseModel.json not found")
-    result = run_recovery(seed=20261201)
-    print(f"\nmemory-age recovery: interior {result['interior']} overall {result['overall']}")
+    # One seed gives coverage within about +-4 points of its true value, so coverage and bias are
+    # judged on the pooled interior players of several independent seeds.
+    results = [run_recovery(seed=seed) for seed in RECOVERY_SEEDS]
+    result = results[0]
+    result["pooled"] = {
+        "coverage": sum(r["interior"]["coverage"] for r in results) / len(results),
+        "bias": sum(r["interior"]["bias"] for r in results) / len(results),
+        "per_seed": [(r["interior"]["coverage"], r["interior"]["bias"]) for r in results],
+    }
+    print(
+        f"\nmemory-age recovery: pooled interior {result['pooled']} overall (first seed) {result['overall']}"
+    )
     for band, numbers in result["bands"].items():
         print(f"  ages {band}: {numbers}")
     return result
@@ -250,16 +261,13 @@ def test_simulated_players_get_readings_from_a_ready_norm(outcome):
     assert abs(norm.rec_per_decade) < 0.01, outcome
 
 
-def test_80_percent_range_covers_the_true_age_75_to_90_percent_of_the_time(outcome):
-    # The nominal 80% range is slightly conservative: interior (25-65) coverage was 84.0-87.8% over
-    # three seeds (ages 25-34 ~90%; the clamps at 18 and the oldest norm age add to it). Over-covering
-    # errs on the side of not overstating precision, so the band allows up to 90%; under-covering
-    # (an overconfident range) still fails below 75%.
-    assert 0.75 <= outcome["interior"]["coverage"] <= 0.90, outcome
+def test_80_percent_range_covers_the_true_age_75_to_85_percent_of_the_time(outcome):
+    # Spec target, judged on the pooled interior (25-65) players of RECOVERY_SEEDS.
+    assert 0.75 <= outcome["pooled"]["coverage"] <= 0.85, outcome["pooled"]
 
 
 def test_readings_are_unbiased_within_2_years(outcome):
-    assert abs(outcome["interior"]["bias"]) <= 2, outcome  # the edges are biased by the clamps
+    assert abs(outcome["pooled"]["bias"]) <= 2, outcome["pooled"]  # the edges are biased by the clamps
 
 
 def test_norm_curve_is_on_the_detail_score_scale(outcome):

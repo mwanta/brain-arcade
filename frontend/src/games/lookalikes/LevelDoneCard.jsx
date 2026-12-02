@@ -160,8 +160,10 @@ export default function LevelDoneCard({
         <div className="la-done-trail">
           <LevelTrail count={levelCount} statusOf={statusOf} compact />
           {!ends && (
-            <p className="la-done-next">
-              Next up <HabitatChip levelNumber={entry.levelNumber + 1} />
+            <p className="la-done-next" data-la-unlock={entry.passed ? 'true' : undefined}>
+              {entry.passed && <Icon name="star" size={16} />}
+              {entry.passed ? 'Next habitat unlocked' : 'Next up'}{' '}
+              <HabitatChip levelNumber={entry.levelNumber + 1} />
             </p>
           )}
         </div>

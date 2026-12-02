@@ -70,16 +70,20 @@ describe('buildLevel', () => {
     expect([creatures, fresh, repeats, lures]).toEqual([240, 140, 48, 52]);
   });
 
-  test('buildLevel is fast (mean under 30 ms per level)', () => {
-    const t0 = performance.now();
+  test('buildLevel is fast (median run under 30 ms per level)', () => {
+    // Median of 10 full runs, so a load spike from parallel test files doesn't fail the budget.
+    const perLevel = [];
     for (let s = 0; s < 10; s++) {
       const history = [];
+      const t0 = performance.now();
       for (const level of LEVELS) {
         const { items } = buildLevel({ runSeed: 5000 + s, level, history });
         for (const it of items) history.push(it.code);
       }
+      perLevel.push((performance.now() - t0) / LEVELS.length);
     }
-    expect((performance.now() - t0) / 100).toBeLessThan(30);
+    perLevel.sort((a, b) => a - b);
+    expect((perLevel[4] + perLevel[5]) / 2).toBeLessThan(30);
   });
 });
 

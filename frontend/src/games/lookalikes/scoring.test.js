@@ -104,22 +104,25 @@ describe('judge, levelResult, payloads', () => {
     expect(total).toBe(LEVELS[0].lureCount);
   });
 
-  test('two slips pass, the third fails (failedAt = that item); a timeout costs the full window', () => {
+  test('max_errors slips pass, the next one fails (failedAt = that item); a timeout costs the full window', () => {
     const answers = perfect();
     const wrongAt = (k) => {
       answers[k] = { ...answers[k], response: 'new' === answers[k].response ? 'seen' : 'new' };
     };
     wrongAt(4);
     answers[8] = { response: null, rtMs: null, onsetMs: 8000, input: null };
-    let r = levelResult(items, answers, LEVELS[0]);
+    const level = { ...LEVELS[0], maxErrors: 2 };
+    let r = levelResult(items, answers, level);
     expect(r.slips).toBe(2);
     expect(r.passed).toBe(true);
     expect(r.durationMs).toBe(900 * (items.length - 1) + LEVELS[0].timeLimit);
     wrongAt(12);
-    r = levelResult(items, answers, LEVELS[0]);
+    r = levelResult(items, answers, level);
     expect(r.slips).toBe(3);
     expect(r.passed).toBe(false);
     expect(r.failedAt).toBe(items[12].index);
+    // And with the shipped level 1 (3 slips), the third still passes.
+    expect(levelResult(items, answers, LEVELS[0]).passed).toBe(LEVELS[0].maxErrors >= 3);
   });
 
   test('levelResult needs one answer per item', () => {

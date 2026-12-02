@@ -131,7 +131,7 @@ VALUES ('memory', 'Holding and recalling information over short periods.')
 ON DUPLICATE KEY UPDATE name = name;
 
 INSERT INTO game (domain_id, name, instructions)
-SELECT d.domain_id, 'Lookalikes', 'Creatures appear one at a time. Press New if you haven''t seen it, Seen if it''s an exact repeat, or Lookalike if it''s a near-twin of one you saw earlier. Each level allows two slips.'
+SELECT d.domain_id, 'Lookalikes', 'Creatures appear one at a time. Press New if you haven''t seen it, Seen if it''s an exact repeat, or Lookalike if it''s a near-twin of one you saw earlier. Each level allows a few slips, shown before it starts.'
 FROM cognitive_domain d
 WHERE d.name = 'memory'
 ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), instructions = VALUES(instructions);
@@ -186,16 +186,16 @@ SELECT l.level_id, st.setting_type_id,
 FROM (
 -- BEGIN Lookalikes level table (keep identical in seed.sql and lookalikes_catalog.sql)
 SELECT * FROM (VALUES
-    ROW( 1, 20, 4, 4, 2,  5, 5, 5, 4, 6, 4000, 2),
-    ROW( 2, 20, 4, 4, 2,  6, 4, 5, 2, 6, 4000, 2),
-    ROW( 3, 22, 4, 5, 3,  8, 4, 4, 5, 5, 3500, 2),
-    ROW( 4, 22, 4, 5, 3,  9, 3, 4, 3, 5, 3500, 2),
-    ROW( 5, 24, 5, 5, 4, 10, 3, 3, 5, 4, 3500, 2),
-    ROW( 6, 24, 5, 5, 4, 12, 2, 3, 3, 4, 3500, 2),
-    ROW( 7, 26, 5, 6, 5, 13, 2, 2, 6, 3, 3500, 2),
-    ROW( 8, 26, 5, 6, 6, 15, 1, 2, 3, 3, 3500, 2),
-    ROW( 9, 28, 6, 6, 6, 16, 1, 2, 4, 2, 3500, 2),
-    ROW(10, 28, 6, 6, 7, 18, 1, 1, 6, 2, 3500, 2)
+    ROW( 1, 20, 4, 4, 2,  5, 5, 5, 4, 6, 4000, 3),
+    ROW( 2, 20, 4, 4, 2,  6, 4, 5, 2, 6, 4000, 3),
+    ROW( 3, 22, 4, 5, 3,  8, 4, 4, 5, 5, 3500, 3),
+    ROW( 4, 22, 4, 5, 3,  9, 3, 4, 2, 5, 3500, 3),
+    ROW( 5, 24, 5, 5, 4, 10, 3, 3, 5, 4, 3500, 3),
+    ROW( 6, 24, 5, 5, 4, 12, 2, 3, 3, 4, 3500, 3),
+    ROW( 7, 26, 5, 6, 5, 13, 2, 2, 6, 3, 3500, 3),
+    ROW( 8, 26, 5, 6, 6, 15, 1, 2, 3, 3, 3500, 3),
+    ROW( 9, 28, 6, 6, 6, 16, 1, 2, 4, 2, 3500, 3),
+    ROW(10, 28, 6, 6, 7, 18, 1, 1, 6, 2, 3500, 3)
 ) AS t (level_number, trial_count, repeat_count, lure_count, lag_min, lag_max,
         lure_bin_min, lure_bin_max, close_lure_count, family_count, time_limit, max_errors)
 -- END Lookalikes level table

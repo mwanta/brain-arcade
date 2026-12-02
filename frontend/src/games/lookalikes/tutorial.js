@@ -144,7 +144,7 @@ export const OUTRO = {
     { response: 'seen', label: 'Seen', keys: ['3', 'S'], line: 'Exactly the same' },
   ],
   points: [
-    'Two slips allowed per level.',
+    'Each level tells you how many slips are allowed before it starts.',
     'The clock starts in the real game.',
     'Lookalikes get closer as you climb.',
   ],
@@ -237,6 +237,87 @@ export function buildTutorial() {
   }
   cached = { steps, items: steps.map((s) => s.item), outro: OUTRO };
   return cached;
+}
+
+let cachedRetry = null;
+
+/**
+ * The second go at the lookalike lesson, offered once when the player missed it: the same source
+ * creature again, then a different near-twin of it with the changed part ringed and a hint.
+ * buildRetry() -> { steps, items } in the same shape as buildTutorial(); deterministic.
+ */
+export function buildRetry() {
+  if (cachedRetry) return cachedRetry;
+  const base = buildTutorial();
+  const source = base.items[3]; // step 4, the source of the taught lookalike
+  const sourceVec = toVector(source.creature);
+  const rng = createRng(TUTORIAL_SEED + 1);
+  const firstChanged = new Set(base.steps[6].changed);
+  let vec = null;
+  let changed = [];
+  for (let t = 0; t < 80; t++) {
+    const candidate = drawLure(rng, sourceVec, 3, []);
+    const parts = diffParts(source.creature, fromVector(candidate)).map((d) => d.part);
+    vec = candidate;
+    changed = parts;
+    // A near-twin that differs in another part than the first lesson did, if one turns up.
+    if (
+      encode(fromVector(candidate)) !== base.items[6].code &&
+      parts.some((p) => !firstChanged.has(p))
+    ) {
+      break;
+    }
+  }
+  const makeItem = (index, type, creature, extra) => {
+    const code = encode(creature);
+    return {
+      index,
+      type,
+      role: type === 'new' ? 'source' : null,
+      creature,
+      code,
+      ref: null,
+      bin: null,
+      lag: null,
+      eligible: true,
+      expected: EXPECTED[type],
+      key: `R:${index}:${code}`,
+      ...extra,
+    };
+  };
+  const first = makeItem(1, 'new', source.creature);
+  const second = makeItem(2, 'lure', fromVector(vec), { ref: 1, bin: 3, lag: 0 });
+  const listed = listParts(changed);
+  const steps = [
+    {
+      item: first,
+      coach: 'One more try at lookalikes. First, take a look at this one.',
+      hint: null,
+      right: 'Logged. Remember it.',
+      wrong: 'You have not seen this one yet, so it is New.',
+      concept: 'lookalike',
+      kind: 'mix',
+      spotlight: null,
+      reference: null,
+      compare: null,
+      changed: [],
+    },
+    {
+      item: second,
+      coach: 'Is this an exact repeat, or a lookalike?',
+      hint: `Hint: the ${listed} changed. Compare it with the ringed part.`,
+      right: 'Yes. A part changed, so it is a Lookalike.',
+      wrong: `The ${listed} changed, so it is not an exact repeat. A Lookalike.`,
+      concept: 'lookalike',
+      kind: 'teach',
+      spotlight: 'lookalike',
+      reference: 1,
+      compare: 'changed',
+      changed,
+    },
+  ];
+  cachedRetry = { steps, items: steps.map((s) => s.item) };
+  return cachedRetry;
 }
 
 export default buildTutorial;

@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { createRng } from '../drift/random.js';
 import { canPause, createGame, gameReducer, nextDeadline } from './gameMachine.js';
 import { buildLevel, createPracticeStream } from './stream.js';
 
-// Level streams are built only while no creature is on a clock (L1 is the exception: it is
-// built at once, while the session POST is in flight).
+// Level streams are built in a Web Worker, so no build ever blocks the page. A finished stream is
+// handed to the reducer only while no creature is on a clock (L1 is the exception). Without
+// Workers (or if one fails) they are built on the main thread in idle time, in those phases only.
 const BUILD_PHASES = new Set(['levelIntro', 'review', 'levelDone', 'paused']);
 const IDLE_TIMEOUT_MS = 400;
 const BUILD_RETRIES = 3;
 const FAMILY_COUNT = 8;
+const WORKERS = typeof Worker === 'function';
 
 const KEY_RESPONSES = {
   1: 'new',
@@ -106,16 +108,55 @@ export function useLookalikesGame({ mode, levels = [], runSeed = 1, items = [], 
   // ---- scored levels, built ahead -------------------------------------------------------------
   const nextToBuild = mode === 'play' ? state.streams.findIndex((s) => s === null) : -1;
   const buildFailed = state.buildError !== null;
+  const [workerFailed, setWorkerFailed] = useState(!WORKERS);
+  const viaWorker = !workerFailed;
   const mayBuild =
-    nextToBuild >= 0 && !buildFailed && (nextToBuild === 0 || BUILD_PHASES.has(state.phase));
+    nextToBuild >= 0 &&
+    !buildFailed &&
+    (viaWorker || nextToBuild === 0 || BUILD_PHASES.has(state.phase));
   const failuresRef = useRef(0); // builds that threw, so a retry moves on to fresh seeds
+  const readyRef = useRef(null); // a stream the worker finished, waiting for a quiet phase
+  const flushReady = useCallback(() => {
+    const ready = readyRef.current;
+    if (!ready) return;
+    if (ready.levelIndex !== 0 && !BUILD_PHASES.has(stateRef.current.phase)) return;
+    readyRef.current = null;
+    dispatch({ type: 'levelBuilt', levelIndex: ready.levelIndex, items: ready.items });
+  }, []);
+  useEffect(() => {
+    flushReady();
+  }, [state.phase, flushReady]);
   useEffect(() => {
     if (!mayBuild) return undefined;
     const k = nextToBuild;
+    const history = [];
+    for (let i = 0; i < k; i++)
+      for (const it of stateRef.current.streams[i] ?? []) history.push(it.code);
+    if (viaWorker) {
+      let worker = null;
+      try {
+        worker = new Worker(new URL('./buildWorker.js', import.meta.url), { type: 'module' });
+      } catch {
+        setWorkerFailed(true);
+        return undefined;
+      }
+      worker.onmessage = (event) => {
+        worker.terminate();
+        if (event.data.items) {
+          readyRef.current = { levelIndex: k, items: event.data.items };
+          flushReady();
+        } else {
+          setWorkerFailed(true); // the main-thread path retries and reports the error
+        }
+      };
+      worker.onerror = () => {
+        worker.terminate();
+        setWorkerFailed(true);
+      };
+      worker.postMessage({ runSeed, level: levels[k], history });
+      return () => worker.terminate();
+    }
     const run = () => {
-      const { streams } = stateRef.current;
-      const history = [];
-      for (let i = 0; i < k; i++) for (const it of streams[i] ?? []) history.push(it.code);
       let error = null;
       for (let attempt = 0; attempt < BUILD_RETRIES; attempt++) {
         // Only if the builder ever throws: try a nearby seed, still deterministic.
@@ -133,7 +174,7 @@ export function useLookalikesGame({ mode, levels = [], runSeed = 1, items = [], 
       dispatch({ type: 'buildFailed', levelIndex: k, message: error?.message || String(error) });
     };
     return k === 0 ? soon(run) : whenIdle(run);
-  }, [mayBuild, nextToBuild, levels, runSeed]);
+  }, [mayBuild, nextToBuild, levels, runSeed, viaWorker, flushReady]);
 
   const retryBuild = useCallback(() => dispatch({ type: 'retryBuild' }), []);
 

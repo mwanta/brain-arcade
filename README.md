@@ -115,22 +115,22 @@ The username-only login continues to be held in memory.
 
 Lookalikes (`frontend/src/games/lookalikes/`, page in `frontend/src/pages/LookalikesPage.jsx`) is a recognition-memory game in the *memory* domain, with an original set of creatures. It is mounted at `/lookalikes` (landing page, how to play, best score, memory-age card), `/lookalikes/play`, `/lookalikes/tutorial` and `/lookalikes/practice`, needs login, and has the same optional check-in as the other games.
 
-**Playing.** Creatures appear one at a time. For each one press **New** (not seen before), **Seen** (an exact repeat of an earlier creature) or **Lookalike** (a near-twin of an earlier one: one to three parts changed, never the colour). Keys `1/2/3` or `N/L/S` work, and so do the buttons. A level is 20-28 creatures; a wrong answer or a timeout is a *slip*, and a level allows 2. When the slips pass 2 the level is marked missed, but it is still played to the end, because every answer feeds the memory reading. The run ends after the first missed level. The score is the last level passed. Practice mode is untimed, gives feedback after every answer and is never saved.
+**Playing.** Creatures appear one at a time. For each one press **New** (not seen before), **Seen** (an exact repeat of an earlier creature) or **Lookalike** (a near-twin of an earlier one: one to three parts changed, never the colour). Keys `1/2/3` or `N/L/S` work, and so do the buttons. A level is 20-28 creatures; a wrong answer or a timeout is a *slip*, and a level allows 3 (4 on level 3). When the slips pass that the level is marked missed, but it is still played to the end, because every answer feeds the memory reading. The run ends after the first missed level. The score is the last level passed. Practice mode is untimed, gives feedback after every answer and is never saved.
 
 **Levels** (from the catalog: `GET /api/games/:id`; the frontend finds the game by the name `Lookalikes` and reads every value below, so nothing is hard-coded):
 
 | Level | trial_count | repeat_count | lure_count | lag_min | lag_max | lure_bin_min | lure_bin_max | close_lure_count | family_count | time_limit (ms) | max_errors |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 20 | 4 | 4 | 2 | 5 | 5 | 5 | 4 | 6 | 4000 | 2 |
-| 2 | 20 | 4 | 4 | 2 | 6 | 4 | 5 | 2 | 6 | 4000 | 2 |
-| 3 | 22 | 4 | 5 | 3 | 8 | 4 | 4 | 5 | 5 | 3500 | 2 |
-| 4 | 22 | 4 | 5 | 3 | 9 | 3 | 4 | 3 | 5 | 3500 | 2 |
-| 5 | 24 | 5 | 5 | 4 | 10 | 3 | 3 | 5 | 4 | 3500 | 2 |
-| 6 | 24 | 5 | 5 | 4 | 12 | 2 | 3 | 3 | 4 | 3500 | 2 |
-| 7 | 26 | 5 | 6 | 5 | 13 | 2 | 2 | 6 | 3 | 3500 | 2 |
-| 8 | 26 | 5 | 6 | 6 | 15 | 1 | 2 | 3 | 3 | 3500 | 2 |
-| 9 | 28 | 6 | 6 | 6 | 16 | 1 | 2 | 4 | 2 | 3500 | 2 |
-| 10 | 28 | 6 | 6 | 7 | 18 | 1 | 1 | 6 | 2 | 3500 | 2 |
+| 1 | 20 | 4 | 4 | 2 | 5 | 5 | 5 | 4 | 6 | 4000 | 3 |
+| 2 | 20 | 4 | 4 | 2 | 6 | 4 | 5 | 2 | 6 | 4000 | 3 |
+| 3 | 22 | 4 | 5 | 3 | 8 | 4 | 4 | 5 | 5 | 3500 | 3 |
+| 4 | 22 | 4 | 5 | 3 | 9 | 3 | 4 | 2 | 5 | 3500 | 3 |
+| 5 | 24 | 5 | 5 | 4 | 10 | 3 | 3 | 5 | 4 | 3500 | 3 |
+| 6 | 24 | 5 | 5 | 4 | 12 | 2 | 3 | 3 | 4 | 3500 | 3 |
+| 7 | 26 | 5 | 6 | 5 | 13 | 2 | 2 | 6 | 3 | 3500 | 3 |
+| 8 | 26 | 5 | 6 | 6 | 15 | 1 | 2 | 3 | 3 | 3500 | 3 |
+| 9 | 28 | 6 | 6 | 6 | 16 | 1 | 2 | 4 | 2 | 3500 | 3 |
+| 10 | 28 | 6 | 6 | 7 | 18 | 1 | 1 | 6 | 2 | 3500 | 3 |
 
 `lag` is the number of creatures between a creature and its repeat or lookalike (`trial_number - ref_trial - 1`) and is drawn from `lag_min`-`lag_max`; the first `lag_min` creatures are all new (the opening). A lookalike's *bin* is how close it is to its source, from 1 (nearly identical) to 5 (clearly different); `close_lure_count` lookalikes use `lure_bin_min`, the rest `lure_bin_max`. Every level also has 4 *foils*, new creatures that never come back (`trial_count - 2 * (repeat_count + lure_count)`). `time_limit` is the answer window per creature.
 

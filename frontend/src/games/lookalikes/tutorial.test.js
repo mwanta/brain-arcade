@@ -1,7 +1,7 @@
 import { distance } from './creatures.js';
 import { LURE_MAX, NEW_MIN, inBin } from './lures.js';
 import { label } from './stream.js';
-import { buildTutorial, listParts } from './tutorial.js';
+import { buildRetry, buildTutorial, listParts } from './tutorial.js';
 
 describe('tutorial script', () => {
   const t = buildTutorial();
@@ -128,5 +128,27 @@ describe('tutorial script', () => {
     expect(listParts(['tail'])).toBe('tail');
     expect(listParts(['tail', 'limbs'])).toBe('tail and legs');
     expect(listParts(['body', 'tail', 'eyes'])).toBe('body, tail and eyes');
+  });
+});
+
+describe('tutorial retry', () => {
+  const r = buildRetry();
+
+  test('a source creature, then a near-twin of it with a hint and the changed part named', () => {
+    expect(r.items.map((i) => i.type)).toEqual(['new', 'lure']);
+    expect(r.items.map((i) => i.index)).toEqual([1, 2]);
+    expect(r.items[1].ref).toBe(1);
+    expect(inBin(distance(r.items[0].creature, r.items[1].creature), 3)).toBe(true);
+    expect(r.steps[0].hint).toBeNull();
+    expect(r.steps[1].hint).toContain('Hint');
+    expect(r.steps[1].changed.length).toBeGreaterThanOrEqual(1);
+    expect(r.steps[1].spotlight).toBe('lookalike');
+    expect(r.steps[1].reference).toBe(1);
+    expect(r.items).toEqual(r.steps.map((s) => s.item));
+  });
+
+  test('deterministic, and not the same twin as the first lesson', () => {
+    expect(buildRetry()).toEqual(r);
+    expect(r.items[1].code).not.toBe(buildTutorial().items[6].code);
   });
 });

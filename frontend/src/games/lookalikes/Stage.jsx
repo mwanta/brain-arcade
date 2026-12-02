@@ -65,6 +65,8 @@ export default function Stage({
   corner,
   tag = null,
   pair = null,
+  paused = false,
+  hold = false,
 }) {
   // Slot `active` shows `shown` (the current item); the other slot holds `other`.
   const [slots, setSlots] = useState({ active: 0, shown: current, other: null });
@@ -94,9 +96,14 @@ export default function Stage({
   const contents = slots.active === 0 ? [slots.shown, slots.other] : [slots.other, slots.shown];
   const showing = visible && current && slots.shown?.key === current.key;
   const pairOn = pair && visible ? pair : null;
+  // `hold`: the creature stays up (not announced) behind a review card, which cross-fades over it.
+  const held = !showing && hold && !paused && current && slots.shown?.key === current.key;
 
   return (
-    <div className={`la-stage${pairOn ? ' has-pair' : ''}`}>
+    <div
+      className={`la-stage${pairOn ? ' has-pair' : ''}${paused ? ' is-paused' : ''}`}
+      aria-hidden={paused ? 'true' : undefined}
+    >
       {timerState !== 'off' && timerMs ? (
         <div className={`la-timer la-timer--${timerState}`} aria-hidden="true">
           <div
@@ -109,7 +116,7 @@ export default function Stage({
       {corner && <div className="la-stage-corner">{corner}</div>}
       {tag && <div className="la-stage-tag">{tag}</div>}
       {pairOn && (
-        <figure
+        <div
           className="la-pair-ref"
           role="img"
           aria-label={`Earlier creature, ${specimenNumber(pairOn.item.index)}. ${describe(pairOn.item.creature)}`}
@@ -122,19 +129,20 @@ export default function Stage({
               parts={pairOn.rings}
             />
           </div>
-          <figcaption aria-hidden="true">
+          <p className="la-pair-cap" aria-hidden="true">
             <span className="la-pair-tag">Earlier</span> {specimenNumber(pairOn.item.index)}
-          </figcaption>
-        </figure>
+          </p>
+        </div>
       )}
       <div className="la-slotcol">
         <div className="la-slots">
           {contents.map((it, i) => {
             const on = showing && i === slots.active;
+            const lit = on || (held && i === slots.active);
             return (
               <div
                 key={i}
-                className={`la-slot${on ? ' is-on' : ''}`}
+                className={`la-slot${lit ? ' is-on' : ''}`}
                 {...(on
                   ? {
                       role: 'img',
