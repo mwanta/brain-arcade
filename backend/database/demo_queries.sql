@@ -75,21 +75,23 @@ LIMIT 15;
 
 
 -- ---------------------------------------------------------------------
--- 4. Which levels are hardest? Attempts and pass rate for every level of
---    every game. LEFT JOIN keeps levels nobody has attempted yet (they
---    show 0 attempts).
---    (LEFT JOIN + GROUP BY + aggregate on a boolean)
+-- 4. Which levels are hardest? The 20 levels with the lowest pass rate,
+--    across all games. The inner JOIN leaves out levels nobody has
+--    attempted yet (they have no pass rate). Ties go to the level with
+--    more attempts, since its pass rate is more reliable.
+--    (JOIN + GROUP BY + aggregate on a boolean + ORDER BY/LIMIT)
 -- ---------------------------------------------------------------------
 SELECT g.name AS game,
        l.level_number,
        COUNT(la.attempt_id) AS attempts,
        ROUND(100 * AVG(la.passed), 1) AS pass_pct,
        ROUND(AVG(CASE WHEN la.passed THEN la.duration_ms END) / 1000, 1) AS avg_seconds_when_passed
-FROM `level` l
-JOIN game g                ON g.game_id = l.game_id
-LEFT JOIN level_attempt la ON la.level_id = l.level_id
+FROM level l
+JOIN game g           ON g.game_id = l.game_id
+JOIN level_attempt la ON la.level_id = l.level_id
 GROUP BY g.name, l.level_number
-ORDER BY g.name, l.level_number;
+ORDER BY pass_pct, attempts DESC
+LIMIT 20;
 
 
 -- ---------------------------------------------------------------------
@@ -110,7 +112,7 @@ GROUP BY p.username, g.name, fp.game_id
 HAVING AVG(fp.score) > (SELECT AVG(all_fp.score)
                         FROM finished_play all_fp
                         WHERE all_fp.game_id = fp.game_id)
-ORDER BY g.name, player_avg DESC;
+ORDER BY player_avg DESC, p.username;
 
 
 -- ---------------------------------------------------------------------
