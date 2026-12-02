@@ -8,6 +8,13 @@ INSERT INTO player (username, birthday, gender, occupation, education_level) VAL
     ('sam_rivera',    '2001-03-15', 'non_binary',        'student',    'some_college'),
     ('casual_player', '2006-05-10', 'prefer_not_to_say', NULL,         NULL);
 
+-- used later to generate realistic demo data for the cohort stats queries, so the cohort has enough players to compare.
+INSERT INTO player (player_id, username, birthday, gender, occupation, education_level) VALUES
+    (201, 'maya_chen',   '1998-04-17', 'female', 'healthcare', 'bachelor'),
+    (202, 'leo_martins', '2005-09-02', 'male',   'student',    'some_college'),
+    (203, 'omar_haddad', '1957-02-11', 'male',   'retired',    'master'),
+    (204, 'priya_nair',  '1985-07-08', 'female', 'business',   'master');
+
 -- ---- game catalog -----------------------------------------------------------
 INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (1, 'memory',                'Holding and recalling information over short periods.'),
@@ -16,11 +23,11 @@ INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (4, 'cognitive_flexibility', 'Switching between rules or tasks quickly and accurately.');
 
 INSERT INTO game (game_id, domain_id, name, instructions) VALUES
-    (1, 1, 'Sequence Recall', 'Watch the tiles light up, then tap them back in the same order.'),
+    (1, 1, 'Matrix',          'Watch the tiles light up, then tap them back in the same order. Each round adds one tile to the pattern, until a wrong tile or running out of time.'),
     (2, 2, 'Odd One Out',     'Tap the single shape that differs from the rest before time runs out.'),
     (3, 3, 'Quick Match',     'Remember th-e first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
     (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.'),
-    (5, 2, 'Signal Lights', 'A row of traffic lights appears and one is outlined. Press left if its top lamp is lit, down if its middle lamp is lit or right if its bottom lamp is lit. Ignore the other lights; they often show a different colour. Answer within the time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.');
+    (6, 2, 'Signal Lights', 'A row of traffic lights appears and one is outlined. Press left if its top lamp is lit, down if its middle lamp is lit or right if its bottom lamp is lit. Ignore the other lights; they often show a different colour. Answer within the time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.');
 
 INSERT INTO setting_type (setting_type_id, name, unit, description) VALUES
     (1,  'sequence_length',     'items',  'Number of items the player must remember.'),
@@ -44,11 +51,11 @@ INSERT INTO level (level_id, game_id, level_number) VALUES
     (14, 4, 6), (15, 4, 7), (16, 4, 8), (17, 4, 9), (18, 4, 10),
     (19, 3, 3), (20, 3, 4), (21, 3, 5), (22, 3, 6),
     (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10),
-    (27, 5, 1), (28, 5, 2), (29, 5, 3), (30, 5, 4), (31, 5, 5),
-    (32, 5, 6), (33, 5, 7), (34, 5, 8), (35, 5, 9), (36, 5, 10);
+    (37, 6, 1), (38, 6, 2), (39, 6, 3), (40, 6, 4), (41, 6, 5),
+    (42, 6, 6), (43, 6, 7), (44, 6, 8), (45, 6, 9), (46, 6, 10);
 
 INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
-    -- Sequence Recall: longer sequences, no errors allowed
+    -- Matrix: the pattern lengths where each level is passed (the game itself is endless)
     (1, 1, 3),  (1, 2, 10000), (1, 4, 0),
     (2, 1, 5),  (2, 2, 10000), (2, 4, 0),
     (3, 1, 7),  (3, 2,  8000), (3, 4, 0),
@@ -85,16 +92,16 @@ INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     (18, 2, 1800), (18, 6, 0.60), (18, 7, 8), (18, 8, 130), (18, 9, 0.70), (18, 10, 6),
     -- Signal Lights: more lights, more decoys showing a different colour, less time.
     -- columns: time_limit (per round), max_errors, trial_count, light_count, decoy_ratio
-    (27, 2, 2000), (27, 4, 2), (27, 5, 12), (27, 11, 3), (27, 12, 0.25),
-    (28, 2, 1800), (28, 4, 1), (28, 5, 12), (28, 11, 4), (28, 12, 0.30),
-    (29, 2, 1600), (29, 4, 1), (29, 5, 12), (29, 11, 5), (29, 12, 0.40),
-    (30, 2, 1400), (30, 4, 1), (30, 5, 12), (30, 11, 5), (30, 12, 0.50),
-    (31, 2, 1300), (31, 4, 1), (31, 5, 12), (31, 11, 6), (31, 12, 0.55),
-    (32, 2, 1200), (32, 4, 1), (32, 5, 12), (32, 11, 6), (32, 12, 0.60),
-    (33, 2, 1100), (33, 4, 1), (33, 5, 12), (33, 11, 7), (33, 12, 0.70),
-    (34, 2, 1000), (34, 4, 1), (34, 5, 12), (34, 11, 7), (34, 12, 0.75),
-    (35, 2,  900), (35, 4, 1), (35, 5, 12), (35, 11, 8), (35, 12, 0.80),
-    (36, 2,  800), (36, 4, 1), (36, 5, 12), (36, 11, 9), (36, 12, 0.85);
+    (37, 2, 2000), (37, 4, 2), (37, 5, 12), (37, 11, 3), (37, 12, 0.25),
+    (38, 2, 1800), (38, 4, 1), (38, 5, 12), (38, 11, 4), (38, 12, 0.30),
+    (39, 2, 1600), (39, 4, 1), (39, 5, 12), (39, 11, 5), (39, 12, 0.40),
+    (40, 2, 1400), (40, 4, 1), (40, 5, 12), (40, 11, 5), (40, 12, 0.50),
+    (41, 2, 1300), (41, 4, 1), (41, 5, 12), (41, 11, 6), (41, 12, 0.55),
+    (42, 2, 1200), (42, 4, 1), (42, 5, 12), (42, 11, 6), (42, 12, 0.60),
+    (43, 2, 1100), (43, 4, 1), (43, 5, 12), (43, 11, 7), (43, 12, 0.70),
+    (44, 2, 1000), (44, 4, 1), (44, 5, 12), (44, 11, 7), (44, 12, 0.75),
+    (45, 2,  900), (45, 4, 1), (45, 5, 12), (45, 11, 8), (45, 12, 0.80),
+    (46, 2,  800), (46, 4, 1), (46, 5, 12), (46, 11, 9), (46, 12, 0.85);
 
 -- ---- sessions and gameplay --------------------------------------------------
 INSERT INTO session (session_id, player_id, started_at, ended_at) VALUES
@@ -109,7 +116,7 @@ INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, ex
     (3, 7.0, 0, 1, TRUE);
 
 -- Gameplay covers the implemented games only: Quick Match (3) and Drift (4).
--- Sequence Recall, Odd One Out and Signal Lights stay in the catalog but have no plays yet.
+-- Matrix, Odd One Out and Signal Lights stay in the catalog but have no plays yet.
 INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VALUES
     (1, 1, 3, '2026-11-01 09:01:00', '2026-11-01 09:06:00'),
     (2, 1, 4, '2026-11-01 09:07:00', '2026-11-01 09:12:00'),
@@ -141,6 +148,86 @@ INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, e
     -- play 5: Drift in progress, passed level 1 so far -> score 1
     (5, 9,  '2026-11-03 08:01:05.000', TRUE,  9400, 0);
 
+-- Demo players' sessions (see the players section above).
+-- One row per session: its check-in and the score on each game (NULL = not
+-- played). Dropped at the end of this file.
+CREATE TEMPORARY TABLE demo_session (
+    session_id      INT PRIMARY KEY,
+    player_id       INT,
+    started_at      DATETIME,
+    hours_slept     DECIMAL(3,1),
+    caffeine_drinks INT,
+    stress_level    TINYINT,
+    exercised_today BOOL,
+    qm_score        INT,
+    drift_score     INT
+);
+
+INSERT INTO demo_session VALUES
+    -- maya_chen: steady improvement; the dips are short, stressed nights
+    (20101, 201, '2026-09-05 19:00:00', 7.0, 1, 3, FALSE, 3, 2),
+    (20102, 201, '2026-09-12 10:00:00', 8.0, 0, 2, TRUE,  4, 3),
+    (20103, 201, '2026-09-20 21:00:00', 5.0, 3, 5, FALSE, 2, 2),
+    (20104, 201, '2026-09-27 09:30:00', 7.5, 1, 2, TRUE,  5, 4),
+    (20105, 201, '2026-10-04 20:00:00', 6.5, 2, 3, FALSE, 5, 5),
+    (20106, 201, '2026-10-12 08:00:00', 5.5, 2, 4, FALSE, 4, 4),
+    (20107, 201, '2026-10-19 18:30:00', 8.5, 0, 1, TRUE,  7, 6),
+    (20108, 201, '2026-10-27 22:00:00', 5.5, 0, 4, FALSE, 4, 3),
+    (20109, 201, '2026-11-08 10:00:00', 7.0, 1, 2, TRUE,  7, 7),
+    (20110, 201, '2026-11-20 09:00:00', 9.0, 1, 1, TRUE,  8, 8),
+    -- leo_martins: high scores from the start
+    (20201, 202, '2026-09-10 16:00:00', 8.0, 1, 2, TRUE,  7,  7),
+    (20202, 202, '2026-09-17 16:30:00', 7.5, 1, 2, TRUE,  8,  8),
+    (20203, 202, '2026-09-29 23:00:00', 6.0, 2, 3, FALSE, 7,  7),
+    (20204, 202, '2026-10-09 15:00:00', 8.5, 0, 1, TRUE,  9,  9),
+    (20205, 202, '2026-10-23 17:00:00', 7.0, 1, 3, TRUE,  9,  8),
+    (20206, 202, '2026-11-06 16:00:00', 8.0, 2, 2, TRUE,  10, 9),
+    (20207, 202, '2026-11-13 16:00:00', 7.5, 1, 2, TRUE,  9,  9),
+    (20208, 202, '2026-11-19 22:30:00', 5.5, 3, 4, FALSE, 8,  7),
+    (20209, 202, '2026-11-24 16:00:00', 8.0, 1, 1, TRUE,  10, 10),
+    (20210, 202, '2026-11-28 15:30:00', 8.5, 0, 2, TRUE,  10, 9),
+    -- omar_haddad: Quick Match 3-5, Drift 6-9
+    (20301, 203, '2026-09-03 08:00:00', 7.5, 1, 1, TRUE,  3, 6),
+    (20302, 203, '2026-09-10 08:15:00', 8.0, 1, 1, TRUE,  3, 7),
+    (20303, 203, '2026-09-17 08:00:00', 7.0, 0, 2, TRUE,  4, 7),
+    (20304, 203, '2026-09-24 08:30:00', 6.5, 1, 2, FALSE, 3, 6),
+    (20305, 203, '2026-10-01 08:00:00', 8.0, 1, 1, TRUE,  4, 8),
+    (20306, 203, '2026-10-15 08:00:00', 7.5, 1, 1, TRUE,  5, 8),
+    (20307, 203, '2026-10-29 08:15:00', 8.5, 0, 1, TRUE,  4, 9),
+    (20308, 203, '2026-11-12 08:00:00', 8.0, 1, 2, TRUE,  5, 8),
+    (20309, 203, '2026-11-19 08:00:00', 7.5, 1, 1, TRUE,  4, 9),
+    (20310, 203, '2026-11-26 08:15:00', 8.0, 1, 2, TRUE,  5, 9),
+    -- priya_nair: short nights; compare the ones with and without caffeine
+    (20401, 204, '2026-09-08 06:30:00', 5.0, 2, 4, FALSE, 5, 5),
+    (20402, 204, '2026-09-15 06:30:00', 5.5, 0, 4, FALSE, 3, 3),
+    (20403, 204, '2026-09-22 07:00:00', 7.5, 1, 2, TRUE,  6, 6),
+    (20404, 204, '2026-09-30 06:15:00', 4.5, 3, 5, FALSE, 4, 4),
+    (20405, 204, '2026-10-07 06:30:00', 5.5, 2, 3, FALSE, 5, 6),
+    (20406, 204, '2026-10-21 06:45:00', 5.0, 0, 4, FALSE, 3, 2),
+    (20407, 204, '2026-11-04 07:00:00', 8.0, 1, 2, TRUE,  7, 7),
+    (20408, 204, '2026-11-18 06:30:00', 5.5, 1, 3, FALSE, 5, 5),
+    (20409, 204, '2026-11-23 06:30:00', 5.0, 2, 4, FALSE, 5, 5),
+    (20410, 204, '2026-11-29 07:00:00', 4.5, 0, 5, FALSE, 2, 3);
+
+INSERT INTO session (session_id, player_id, started_at, ended_at)
+SELECT session_id, player_id, started_at, started_at + INTERVAL 35 MINUTE
+FROM demo_session;
+
+INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, exercised_today)
+SELECT session_id, hours_slept, caffeine_drinks, stress_level, exercised_today
+FROM demo_session;
+
+-- Same timing as the simulated plays: Quick Match 12 minutes in, Drift 24.
+INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at)
+SELECT ds.session_id * 10 + g.game_id,
+       ds.session_id,
+       g.game_id,
+       ds.started_at + INTERVAL ((g.game_id - 2) * 12) MINUTE,
+       ds.started_at + INTERVAL ((g.game_id - 2) * 12 + 10) MINUTE
+FROM demo_session ds
+JOIN game g ON (g.game_id = 3 AND ds.qm_score IS NOT NULL)
+            OR (g.game_id = 4 AND ds.drift_score IS NOT NULL);
+
 -- ============================================================================
 -- Simulated players, so the cohort stats queries have enough data to compare.
 -- Arithmetic on the row number (MOD, DIV) stands in for randomness, so every
@@ -148,8 +235,9 @@ INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, e
 --   player_id  = 100 + i                          (101-180)
 --   session_id = player_id * 100 + session number (10101-18008)
 --   play_id    = session_id * 10 + game_id
--- Birthdays fall between 1953 and 2008, so no simulated player is in the
--- 90-99 age group that the stats store tests use.
+-- The inserts below only generate rows in these ranges, so they leave the
+-- demo players (201-204) alone. Birthdays fall between 1953 and 2008, so no
+-- simulated player is in the 90-99 age group that the stats store tests use.
 -- ============================================================================
 
 INSERT INTO player (player_id, username, birthday, gender, occupation, education_level)
@@ -192,7 +280,7 @@ FROM (
                + INTERVAL MOD(p.player_id * 13 + n.s * 7, 15) HOUR AS started_at
     FROM player p
     JOIN n ON n.s <= 2 + MOD(p.player_id * 3, 7)
-    WHERE p.player_id > 100
+    WHERE p.player_id BETWEEN 101 AND 199
 ) planned;
 
 -- About 4 in 5 sessions start with a check-in.
@@ -203,7 +291,7 @@ SELECT session_id,
        1 + MOD(session_id * 11 + session_id DIV 100, 5),
        MOD(session_id + session_id DIV 100, 3) = 0
 FROM session
-WHERE session_id > 10000 AND MOD(session_id * 7 + session_id DIV 100, 5) <> 0;
+WHERE session_id BETWEEN 10000 AND 19999 AND MOD(session_id * 7 + session_id DIV 100, 5) <> 0;
 
 -- Only the implemented games, Quick Match (3) and Drift (4). Most sessions play
 -- both; the rest play one of them.
@@ -215,12 +303,13 @@ SELECT se.session_id * 10 + g.game_id,
        se.started_at + INTERVAL ((g.game_id - 2) * 12 + 10) MINUTE
 FROM session se
 JOIN game g ON g.game_id IN (3, 4)
-WHERE se.session_id > 10000
+WHERE se.session_id BETWEEN 10000 AND 19999
   AND MOD(se.session_id + g.game_id * (1 + MOD(se.player_id, 3)), 5) <> 0;
 
 -- Each play passes levels 1..score and fails the next one (if there is one).
--- The score comes from a per-player skill plus education, practice (later
--- sessions do better), the check-in (sleep, stress, exercise), a decline with
+-- A demo player's score is the one written in demo_session. Otherwise it
+-- comes from a per-player skill plus education, practice (later sessions do
+-- better), the check-in (sleep, caffeine, stress, exercise), a decline with
 -- age on the processing-speed game, and some noise.
 --
 -- Quick Match (game 3): time_limit is per comparison, so a level's duration is
@@ -238,6 +327,8 @@ WHERE se.session_id > 10000
 INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count)
 WITH play_score AS (
     SELECT gp.play_id, gp.game_id, gp.started_at, skill,
+           -- the demo players' scores are hand-written in demo_session
+           COALESCE(IF(gp.game_id = 3, ds.qm_score, ds.drift_score),
            LEAST(gm.max_level, GREATEST(0, FLOOR((gm.max_level + 1) * (
                  0.15
                + 0.45 * skill
@@ -247,13 +338,17 @@ WITH play_score AS (
                + 0.04 * COALESCE(ci.hours_slept - 7, 0)
                - 0.03 * COALESCE(ci.stress_level - 3, 0)
                + 0.03 * COALESCE(ci.exercised_today, 0)
+               -- a coffee or two helps, more so after a short night; more adds nothing
+               + CASE WHEN ci.caffeine_drinks BETWEEN 1 AND 2
+                      THEN IF(ci.hours_slept < 6, 0.08, 0.03) ELSE 0 END
                + (MOD(gp.play_id * 31, 21) - 10) / 100
-           )))) AS score
+           ))))) AS score
     FROM game_play gp
     JOIN session se ON se.session_id = gp.session_id
     JOIN (SELECT player_id, birthday, education_level, MOD(player_id * 53, 100) / 100 AS skill FROM player) p
         ON p.player_id = se.player_id
     LEFT JOIN check_in ci ON ci.session_id = se.session_id
+    LEFT JOIN demo_session ds ON ds.session_id = se.session_id
     JOIN (SELECT game_id, MAX(level_number) AS max_level FROM level GROUP BY game_id) gm
         ON gm.game_id = gp.game_id
     WHERE gp.play_id > 100000
@@ -308,3 +403,5 @@ SELECT de.play_id,
            ELSE de.max_errors + 1 + MOD(de.play_id, 2)
        END
 FROM drift_errors de;
+
+DROP TEMPORARY TABLE demo_session;

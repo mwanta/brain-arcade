@@ -5,7 +5,7 @@ import { LAMPS } from './palette.js';
 
 const level = {
   level_id: 601,
-  game_id: 5,
+  game_id: 6,
   level_number: 1,
   settings: { time_limit: 2000, max_errors: 2, trial_count: 12, light_count: 5, decoy_ratio: 0.5 },
 };
@@ -47,7 +47,7 @@ describe('Signal Lights rules', () => {
     const second = { ...level, level_id: 602, level_number: 2 };
     const game = {
       name: 'Signal Lights',
-      game_id: 5,
+      game_id: 6,
       domain_name: 'attention',
       levels: [second, level],
     };
@@ -71,8 +71,8 @@ describe('Signal Lights rules', () => {
         .split(';')[0]
         .matchAll(/\((\d+),\s*(\d+),\s*([\d.]+)\)/g),
     ];
-    expect(seed).toContain("(5, 2, 'Signal Lights'");
-    const catalog = [...levelRows.matchAll(/\((\d+),\s*5,\s*(\d+)\)/g)]
+    expect(seed).toContain("(6, 2, 'Signal Lights'");
+    const catalog = [...levelRows.matchAll(/\((\d+),\s*6,\s*(\d+)\)/g)]
       .map(([, id, number]) => {
         const values = Object.fromEntries(
           settingRows.filter((row) => row[1] === id).map((row) => [row[2], Number(row[3])])

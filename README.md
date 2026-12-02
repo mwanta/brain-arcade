@@ -27,6 +27,7 @@ frontend/src/
 
 1. **Credentials:** `cp backend/.env.example backend/.env` and set `DB_PASSWORD` (and `DB_USER` if not root).
 2. **Database:** `./scripts/db_rebuild.sh` drops and recreates `brain_arcade` from `schema.sql` + `seed.sql`.
+   - For a demo, log in as `maya_chen`: her seeded history fills every section of the stats page. `seed.sql` describes her and the other demo players (`leo_martins`, `omar_haddad`, `priya_nair`).
    - Back up: `./scripts/db_backup.sh` writes `backend/database/backups/brain_arcade_<timestamp>.sql`
    - Restore a backup: `./scripts/db_rebuild.sh backend/database/backups/<file>.sql`
 3. **Backend** (port 5001):
@@ -58,6 +59,22 @@ frontend/src/
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and how to add a new table.
+
+## Matrix (memory)
+
+**Matrix** (`frontend/src/games/matrix/`, page in `frontend/src/pages/MatrixPage.jsx`) is
+mounted at `/games/matrix/*` and needs login. Tiles on a 3×3 board each have their own color.
+
+- `/games/matrix` is the how-to-play tutorial, with a Start Game button.
+- `/games/matrix/play` is the game. One tile lights up and the player taps it. Each round lights the
+  same pattern plus one new tile, and the player taps the whole pattern back in order. The game is endless: it
+  ends at the first wrong tile, or when a round's time runs out. The score shown is the longest pattern tapped back.
+- `time_limit` is the time to tap back each round: the level's for rounds up to its `sequence_length`, then the last
+  level's. `max_errors` is not used, since one wrong tile ends the game.
+- The catalog's levels (game 1) are milestones for the saved stats only. Finishing the round whose length is a
+  level's `sequence_length` (3, 5 and 7) saves that level as passed, and failing before it saves it as failed, so
+  the levels' lengths must grow. One session and game play per game, like Quick Match. The database score is the
+  last milestone passed, so stats top out at level 3 even though the game keeps going.
 
 ## Quick Match (processing speed)
 
