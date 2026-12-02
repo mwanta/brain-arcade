@@ -25,20 +25,23 @@ INSERT INTO cognitive_domain (domain_id, name, description) VALUES
 INSERT INTO game (game_id, domain_id, name, instructions) VALUES
     (1, 1, 'Matrix',          'Watch the tiles light up, then tap them back in the same order. Each round adds one tile to the pattern, until a wrong tile or running out of time.'),
     (2, 2, 'Odd One Out',     'Tap the single shape that differs from the rest before time runs out.'),
-    (3, 3, 'Quick Match',     'Remember the first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
-    (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.');
+    (3, 3, 'Quick Match',     'Remember th-e first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
+    (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.'),
+    (6, 2, 'Signal Lights', 'A row of traffic lights appears and one is outlined. Press left if its top lamp is lit, down if its middle lamp is lit or right if its bottom lamp is lit. Ignore the other lights; they often show a different colour. Answer within the time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.');
 
 INSERT INTO setting_type (setting_type_id, name, unit, description) VALUES
     (1,  'sequence_length',     'items',  'Number of items the player must remember.'),
     (2,  'time_limit',          'ms',     'Time allowed to answer (per round in Drift); slower counts as a fail.'),
     (3,  'grid_size',           'cells',  'Number of cells on the board.'),
     (4,  'max_errors',          'errors', 'Most errors allowed while still passing the level (not used by Drift, which gives lives instead).'),
-    (5,  'trial_count',         'trials', 'Number of comparisons per Quick Match level.'),
+    (5,  'trial_count',         'trials', 'Number of comparisons (rounds) per level in Quick Match and Signal Lights.'),
     (6,  'switch_probability',  'ratio',  'Chance the cars switch between driving and drifting from one round to the next.'),
     (7,  'car_count',           'cars',   'Cars to follow on the road at once.'),
     (8,  'move_speed',          'px/s',   'How fast the cars move across the screen.'),
     (9,  'conflict_ratio',      'ratio',  'Share of rounds where the cars'' facing and movement directions differ.'),
-    (10, 'distractor_count',    'cars',   'Grey cars that drive straight the opposite way to the cars to follow, as distractions; 0 for none.');
+    (10, 'distractor_count',    'cars',   'Grey cars that drive straight the opposite way to the cars to follow, as distractions; 0 for none.'),
+    (11, 'light_count',         'lights', 'Traffic lights in the Signal Lights row, including the outlined one.'),
+    (12, 'decoy_ratio',         'ratio',  'Share of the other Signal Lights showing a different colour from the outlined light.');
 
 INSERT INTO level (level_id, game_id, level_number) VALUES
     (1, 1, 1), (2, 1, 2), (3, 1, 3),
@@ -47,7 +50,9 @@ INSERT INTO level (level_id, game_id, level_number) VALUES
     (9, 4, 1),  (10, 4, 2), (11, 4, 3), (12, 4, 4), (13, 4, 5),
     (14, 4, 6), (15, 4, 7), (16, 4, 8), (17, 4, 9), (18, 4, 10),
     (19, 3, 3), (20, 3, 4), (21, 3, 5), (22, 3, 6),
-    (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10);
+    (23, 3, 7), (24, 3, 8), (25, 3, 9), (26, 3, 10),
+    (37, 6, 1), (38, 6, 2), (39, 6, 3), (40, 6, 4), (41, 6, 5),
+    (42, 6, 6), (43, 6, 7), (44, 6, 8), (45, 6, 9), (46, 6, 10);
 
 INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     -- Matrix: the pattern lengths where each level is passed (the game itself is endless)
@@ -84,7 +89,19 @@ INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
     (15, 2, 2400), (15, 6, 0.45), (15, 7, 4), (15, 8,  70), (15, 9, 0.55), (15, 10, 3),
     (16, 2, 2200), (16, 6, 0.50), (16, 7, 5), (16, 8,  90), (16, 9, 0.60), (16, 10, 4),
     (17, 2, 2000), (17, 6, 0.55), (17, 7, 6), (17, 8, 110), (17, 9, 0.65), (17, 10, 5),
-    (18, 2, 1800), (18, 6, 0.60), (18, 7, 8), (18, 8, 130), (18, 9, 0.70), (18, 10, 6);
+    (18, 2, 1800), (18, 6, 0.60), (18, 7, 8), (18, 8, 130), (18, 9, 0.70), (18, 10, 6),
+    -- Signal Lights: more lights, more decoys showing a different colour, less time.
+    -- columns: time_limit (per round), max_errors, trial_count, light_count, decoy_ratio
+    (37, 2, 2000), (37, 4, 2), (37, 5, 12), (37, 11, 3), (37, 12, 0.25),
+    (38, 2, 1800), (38, 4, 1), (38, 5, 12), (38, 11, 4), (38, 12, 0.30),
+    (39, 2, 1600), (39, 4, 1), (39, 5, 12), (39, 11, 5), (39, 12, 0.40),
+    (40, 2, 1400), (40, 4, 1), (40, 5, 12), (40, 11, 5), (40, 12, 0.50),
+    (41, 2, 1300), (41, 4, 1), (41, 5, 12), (41, 11, 6), (41, 12, 0.55),
+    (42, 2, 1200), (42, 4, 1), (42, 5, 12), (42, 11, 6), (42, 12, 0.60),
+    (43, 2, 1100), (43, 4, 1), (43, 5, 12), (43, 11, 7), (43, 12, 0.70),
+    (44, 2, 1000), (44, 4, 1), (44, 5, 12), (44, 11, 7), (44, 12, 0.75),
+    (45, 2,  900), (45, 4, 1), (45, 5, 12), (45, 11, 8), (45, 12, 0.80),
+    (46, 2,  800), (46, 4, 1), (46, 5, 12), (46, 11, 9), (46, 12, 0.85);
 
 -- ---- sessions and gameplay --------------------------------------------------
 INSERT INTO session (session_id, player_id, started_at, ended_at) VALUES
@@ -99,7 +116,7 @@ INSERT INTO check_in (session_id, hours_slept, caffeine_drinks, stress_level, ex
     (3, 7.0, 0, 1, TRUE);
 
 -- Gameplay covers the implemented games only: Quick Match (3) and Drift (4).
--- Matrix and Odd One Out stay in the catalog but have no plays yet.
+-- Matrix, Odd One Out and Signal Lights stay in the catalog but have no plays yet.
 INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VALUES
     (1, 1, 3, '2026-11-01 09:01:00', '2026-11-01 09:06:00'),
     (2, 1, 4, '2026-11-01 09:07:00', '2026-11-01 09:12:00'),

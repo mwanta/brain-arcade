@@ -10,6 +10,7 @@ import DriftGamePage from './pages/DriftGamePage.jsx';
 import PlayerStatsPage from './pages/PlayerStatsPage.jsx';
 import QuickMatchPage from './pages/QuickMatchPage.jsx';
 import MatrixPage from './pages/MatrixPage.jsx';
+import SignalLightsPage from './pages/SignalLightsPage.jsx';
 import './styles.css';
 
 // Gameplay and stats use the logged-in player held by CurrentPlayerProvider.
@@ -30,6 +31,14 @@ ReactDOM.createRoot(document.getElementById('root')).render(
               path="/games/matrix/*"
               element={
                 <RequireLogin>{(playerId) => <MatrixPage playerId={playerId} />}</RequireLogin>
+              }
+            />
+            <Route
+              path="/games/signal-lights"
+              element={
+                <RequireLogin>
+                  {(playerId) => <SignalLightsPage playerId={playerId} />}
+                </RequireLogin>
               }
             />
             <Route
