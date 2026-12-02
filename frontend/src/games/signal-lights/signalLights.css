@@ -1,0 +1,769 @@
+/* Page shell: same layout as Quick Match, so the games feel like one arcade. */
+.sl-page {
+  max-width: 760px;
+  margin: 1rem auto;
+}
+.sl-heading,
+.sl-round-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sl-heading {
+  margin-bottom: 1.5rem;
+}
+.sl-heading h1 {
+  font-size: 2.2rem;
+  letter-spacing: -0.04em;
+  margin: 0.3rem 0 0;
+}
+.sl-level-label,
+.sl-round-status {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.sl-panel,
+.sl-round {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+}
+.sl-panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.025em;
+}
+.sl-panel p {
+  line-height: 1.65;
+}
+.sl-primary {
+  padding: 0.8rem 1.5rem;
+  font-weight: 600;
+}
+.sl-page kbd {
+  font: inherit;
+  font-size: 0.85em;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 0 0.35rem;
+}
+.sl-centered {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.75rem;
+  text-align: center;
+  padding-top: 3rem;
+  padding-bottom: 3rem;
+}
+.sl-centered h2,
+.sl-centered p {
+  margin: 0;
+}
+.sl-centered .sl-primary,
+.sl-centered .button-row {
+  margin-top: 0.75rem;
+}
+
+/* Heading as an overhead road sign. */
+.sl-sign {
+  padding: 1rem 1.5rem;
+  border-radius: 14px;
+  background: #14633f;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 4px #14633f,
+    inset 0 0 0 6px #fff;
+}
+.sl-sign .sl-level-label {
+  color: #fff;
+  font-weight: 600;
+}
+.sl-sign-eyebrow {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #d3f9d8;
+}
+
+/* Street scene */
+.sl-scene {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  border: 4px solid #2b2f3a;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(#0d1230, #2a2f63 75%);
+}
+.sl-correct {
+  border-color: #51cf66;
+}
+.sl-incorrect {
+  border-color: #fa5252;
+}
+.sl-skyline {
+  position: absolute;
+  inset: 0 0 46px;
+  width: 100%;
+  height: calc(100% - 46px);
+}
+.sl-lights {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 0.9rem 0.5rem 1.25rem;
+}
+.sl-street {
+  position: relative;
+  height: 46px;
+  border-top: 4px solid #868e96;
+  background:
+    repeating-linear-gradient(90deg, #f1f3f5 0 34px, transparent 34px 68px) center / 100% 4px
+      no-repeat,
+    #2b2f3a;
+  box-sizing: border-box;
+}
+.sl-scene-small {
+  max-width: 420px;
+}
+
+/* One traffic light on its hanger. The cable is drawn light by light so it joins up on every
+   row when the lights wrap. */
+.sl-light {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 clamp(0.2rem, 0.8vw, 0.5rem);
+}
+.sl-lights .sl-light::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: #868e96;
+}
+.sl-hanger {
+  width: 5px;
+  height: 16px;
+  background: #868e96;
+}
+.sl-housing {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 7px;
+  background: linear-gradient(90deg, #15181f, #2a2e38 50%, #15181f);
+  border: 3px solid #454b59;
+  border-radius: 12px;
+}
+.sl-target .sl-housing {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #fff;
+}
+.sl-marker {
+  height: 1.1rem;
+  margin-top: 5px;
+  font-size: 0.9rem;
+  line-height: 1.1rem;
+  color: #fff;
+}
+.sl-lamp {
+  position: relative;
+  display: block;
+  flex: none;
+  width: clamp(22px, 5vw, 34px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #30343f;
+  box-shadow: inset 0 3px 4px #0008;
+}
+/* The visor over each lamp. */
+.sl-housing .sl-lamp::before {
+  content: '';
+  position: absolute;
+  inset: -3px -2px 45%;
+  border: 3px solid #0b0d12;
+  border-bottom: 0;
+  border-radius: 999px 999px 0 0;
+}
+.sl-lamp-stop {
+  --sl-lamp: var(--sl-stop);
+}
+.sl-lamp-slow {
+  --sl-lamp: var(--sl-slow);
+}
+.sl-lamp-go {
+  --sl-lamp: var(--sl-go);
+}
+.sl-lamp.sl-on {
+  background: var(--sl-lamp);
+  box-shadow: 0 0 14px var(--sl-lamp);
+}
+.sl-scene-small .sl-lamp {
+  width: 22px;
+}
+
+/* Cars */
+.sl-car {
+  display: block;
+  width: 64px;
+}
+.sl-car-body {
+  fill: var(--sl-car, #f1f3f5);
+}
+.sl-street .sl-car {
+  position: absolute;
+  bottom: 4px;
+  left: 45%;
+}
+.sl-street .sl-car-cruise {
+  animation: sl-cruise 9s linear infinite;
+}
+.sl-street .sl-car-arrive {
+  animation: sl-arrive 1.4s ease-out;
+}
+@keyframes sl-cruise {
+  from {
+    left: -70px;
+  }
+  to {
+    left: 100%;
+  }
+}
+@keyframes sl-arrive {
+  from {
+    left: -70px;
+  }
+}
+
+/* Round progress: the car drives along as rounds are answered. */
+.sl-drive {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin-top: 0.75rem;
+  padding: 0 30px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(90deg, #f1f3f5 0 18px, transparent 18px 36px) center / 100% 3px
+      no-repeat,
+    #2b2f3a;
+}
+.sl-drive::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  border-radius: 0 8px 8px 0;
+  background: repeating-conic-gradient(#fff 0 25%, #10131a 0 50%) 0 0 / 14px 14px;
+}
+.sl-drive-car {
+  position: relative;
+  z-index: 1;
+  transform: translateX(-50%);
+  transition: left 250ms ease-out;
+}
+.sl-drive-car .sl-car {
+  width: 48px;
+}
+
+/* Level route */
+.sl-route {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: #2b2f3a;
+}
+.sl-stop {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #495057;
+  color: #f1f3f5;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.sl-stop-passed {
+  background: var(--sl-go);
+  color: #10131a;
+}
+.sl-stop-current {
+  box-shadow: 0 0 0 3px var(--sl-slow);
+}
+
+/* Intro example */
+.sl-example {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 1.5rem 0;
+}
+.sl-example .sl-example-answer {
+  margin: 0.75rem 0 0;
+}
+.sl-chip {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-weight: 600;
+  color: #10131a;
+}
+.sl-chip-stop {
+  background: var(--sl-stop);
+}
+.sl-chip-slow {
+  background: var(--sl-slow);
+}
+.sl-chip-go {
+  background: var(--sl-go);
+}
+.sl-key-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+/* Colour studio: a dark control panel, like the inside of a signal cabinet. */
+.sl-studio {
+  min-width: 0;
+  margin: 1.5rem 0;
+  padding: 1.25rem;
+  border: 0;
+  border-radius: 16px;
+  background: #1b1f2a;
+  color: #f1f3f5;
+}
+.sl-studio legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+.sl-studio legend + * {
+  clear: both;
+}
+.sl-studio button {
+  color: inherit;
+}
+.sl-presets {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 0.6rem;
+}
+.sl-studio .sl-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.15rem;
+  min-width: 0;
+  padding: 0.6rem 0.3rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: #2b303d;
+  font-size: 0.85rem;
+  line-height: 1.2;
+}
+.sl-preset .sl-lamp {
+  width: 20px;
+}
+.sl-preset .sl-hanger,
+.sl-preset .sl-marker {
+  display: none;
+}
+.sl-preset .sl-light {
+  margin-bottom: 0.4rem;
+}
+.sl-studio .sl-preset:hover:enabled,
+.sl-studio .sl-swatch:hover:enabled,
+.sl-studio .sl-lamp-choice:hover:enabled {
+  background: #383e4e;
+}
+.sl-studio button[aria-pressed='true'] {
+  border-color: #fff;
+}
+.sl-mixer {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) 3fr;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+.sl-lamp-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 3px solid #454b59;
+  border-radius: 18px;
+  background: #12151c;
+}
+.sl-studio .sl-lamp-choice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.9rem;
+  padding: 0.5rem;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  text-align: left;
+}
+.sl-lamp-choice .sl-lamp {
+  width: 46px;
+}
+.sl-lamp-text {
+  display: flex;
+  flex-direction: column;
+}
+.sl-lamp-text span {
+  font-size: 0.85rem;
+  color: #ced4da;
+}
+.sl-swatch-panel p {
+  margin: 0 0 0.6rem;
+}
+.sl-swatches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+.sl-studio .sl-swatch {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding: 0.4rem 0.6rem;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #2b303d;
+  font-size: 0.9rem;
+}
+.sl-studio .sl-swatch:disabled {
+  opacity: 0.35;
+}
+.sl-swatch-dot {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--sl-swatch);
+  color: #10131a;
+  font-weight: 700;
+}
+.sl-swatch-panel .sl-studio-note {
+  margin: 0.75rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #ced4da;
+}
+.sl-studio button.sl-reset {
+  margin-top: 1rem;
+  border: 1px solid #868e96;
+  background: transparent;
+  color: #f1f3f5;
+}
+.sl-studio button.sl-reset:disabled {
+  visibility: hidden;
+}
+.sl-centered > .sl-light .sl-hanger {
+  display: none;
+}
+
+/* Level-passed celebration. Every animation plays once and ends on its resting state. */
+.sl-celebration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+.sl-cheer-sign {
+  padding: 0.9rem 1.75rem;
+  border-radius: 12px;
+  background: #14633f;
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 4px #14633f,
+    inset 0 0 0 6px #fff;
+  transform-origin: top;
+  animation: sl-sign-drop 700ms ease-out;
+}
+.sl-cheer-sign h2 {
+  color: #fff;
+}
+.sl-cheer-sign p {
+  color: #d3f9d8;
+}
+.sl-cheer-stage {
+  position: relative;
+  width: 100%;
+  margin-top: 1rem;
+}
+.sl-scene-cheer .sl-lights {
+  min-height: 110px;
+}
+.sl-scene-cheer .sl-lamp {
+  width: 20px;
+}
+.sl-scene-cheer .sl-street {
+  overflow: hidden;
+}
+.sl-wave .sl-lamp {
+  animation: 0.6s linear var(--delay) backwards;
+}
+.sl-wave .sl-lamp-stop {
+  animation-name: sl-wave-stop;
+}
+.sl-wave .sl-lamp-slow {
+  animation-name: sl-wave-slow;
+}
+.sl-wave .sl-lamp-go {
+  animation-name: sl-wave-go;
+}
+.sl-getaway {
+  position: absolute;
+  bottom: 0;
+  left: calc(45% - 84px * var(--i));
+  width: 64px;
+  height: 100%;
+  animation: sl-getaway 1.5s ease-in calc(1.2s + 0.15s * var(--i)) both;
+}
+.sl-getaway .sl-car {
+  left: 0;
+}
+.sl-confetti {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  pointer-events: none;
+}
+.sl-confetti span {
+  position: absolute;
+  top: -24px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #10131a;
+  font-size: 0.75rem;
+  font-weight: 700;
+  animation: sl-confetti 2.2s ease-in var(--delay) both;
+}
+.sl-confetti .sl-confetti-stop {
+  background: var(--sl-stop);
+}
+.sl-confetti .sl-confetti-slow {
+  background: var(--sl-slow);
+}
+.sl-confetti .sl-confetti-go {
+  background: var(--sl-go);
+}
+.sl-celebration .sl-all-clear {
+  margin-top: 1rem;
+  padding: 0.3rem 0.9rem;
+  border-radius: 999px;
+  background: var(--sl-go);
+  color: #10131a;
+  font-weight: 600;
+}
+@keyframes sl-sign-drop {
+  0% {
+    transform: translateY(-40px) rotate(-5deg);
+    opacity: 0;
+  }
+  55% {
+    transform: rotate(3deg);
+    opacity: 1;
+  }
+  80% {
+    transform: rotate(-1.5deg);
+  }
+}
+@keyframes sl-wave-stop {
+  0%,
+  48% {
+    background: var(--sl-stop);
+    box-shadow: 0 0 14px var(--sl-stop);
+  }
+  50% {
+    background: #30343f;
+    box-shadow: none;
+  }
+}
+@keyframes sl-wave-slow {
+  0%,
+  48% {
+    background: #30343f;
+    box-shadow: none;
+  }
+  50%,
+  98% {
+    background: var(--sl-slow);
+    box-shadow: 0 0 14px var(--sl-slow);
+  }
+}
+@keyframes sl-wave-go {
+  0%,
+  98% {
+    background: #30343f;
+    box-shadow: none;
+  }
+}
+@keyframes sl-getaway {
+  from {
+    left: calc(45% - 84px * var(--i));
+  }
+  to {
+    left: calc(100% + 80px);
+  }
+}
+@keyframes sl-confetti {
+  to {
+    transform: translate(var(--drift), 520px) rotate(300deg);
+  }
+}
+
+/* Round */
+.sl-round:focus {
+  outline: none;
+}
+.sl-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.5rem 0 0.5rem;
+}
+.sl-prompt {
+  margin: 0 0 1.25rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.sl-timer {
+  width: 160px;
+  height: 5px;
+  margin-top: 1rem;
+  border-radius: 3px;
+  background: var(--border);
+  overflow: hidden;
+}
+.sl-timer span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation: sl-countdown linear forwards;
+}
+@keyframes sl-countdown {
+  to {
+    transform: scaleX(0);
+  }
+}
+.sl-feedback {
+  min-height: 1.5em;
+  margin: 0.75rem 0;
+  color: var(--text-secondary);
+}
+.sl-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
+}
+.sl-controls button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 60px;
+  font-weight: 600;
+  color: #10131a;
+  touch-action: manipulation;
+}
+.sl-controls .sl-answer-stop {
+  background: var(--sl-stop);
+  border-color: var(--sl-stop);
+}
+.sl-controls .sl-answer-slow {
+  background: var(--sl-slow);
+  border-color: var(--sl-slow);
+}
+.sl-controls .sl-answer-go {
+  background: var(--sl-go);
+  border-color: var(--sl-go);
+}
+.sl-controls button:disabled {
+  opacity: 0.55;
+}
+.sl-end {
+  display: block;
+  margin: 1rem auto 0;
+}
+.sl-page button:focus-visible,
+.sl-page a:focus-visible {
+  outline: 3px solid #748ffc;
+  outline-offset: 4px;
+}
+@media (max-width: 480px) {
+  .sl-heading {
+    flex-wrap: wrap;
+  }
+  .sl-presets {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .sl-mixer {
+    grid-template-columns: 1fr;
+  }
+  .sl-swatches {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sl-route {
+    border-radius: 24px;
+  }
+  .sl-controls {
+    gap: 0.5rem;
+  }
+  .sl-controls button {
+    padding: 0.6rem;
+    gap: 0.4rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl-timer span,
+  .sl-street .sl-car,
+  .sl-cheer-sign,
+  .sl-wave .sl-lamp,
+  .sl-getaway {
+    animation: none;
+  }
+  .sl-confetti {
+    display: none;
+  }
+}

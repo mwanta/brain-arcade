@@ -141,7 +141,7 @@ ON DUPLICATE KEY UPDATE domain_id = VALUES(domain_id), instructions = VALUES(ins
 INSERT INTO setting_type (name, unit, description) VALUES
     ('time_limit',  'ms',     'Time allowed to answer (per round in Drift); slower counts as a fail.'),
     ('max_errors',  'errors', 'Most errors allowed while still passing the level (not used by Drift, which gives lives instead).'),
-    ('trial_count', 'trials', 'Number of comparisons per Quick Match level.')
+    ('trial_count', 'trials', 'Number of comparisons (rounds) per level in Quick Match and Signal Lights.')
 ON DUPLICATE KEY UPDATE name = name;
 
 -- Lookalikes' own setting types.
