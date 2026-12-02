@@ -1,6 +1,6 @@
 # Schema
 
-The `brain_arcade` MySQL database, as defined in [backend/database/schema.sql](backend/database/schema.sql). Eleven tables in 3NF (and BCNF), one view, four triggers, plus the Lookalikes function and views described at the end.
+The `brain_arcade` MySQL database, as defined in [backend/database/schema.sql](backend/database/schema.sql). Ten tables in 3NF (and BCNF), five views, four triggers, two functions and one stored procedure.
 
 > Keep this file in sync with `schema.sql`. GitHub and VS Code (with a Mermaid extension) render the diagram below.
 
