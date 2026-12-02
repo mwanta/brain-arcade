@@ -66,15 +66,14 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for conventions and how to add a new tabl
 mounted at `/games/matrix/*` and needs login. Tiles on a 3×3 board each have their own color.
 
 - `/games/matrix` is the how-to-play tutorial, with a Start Game button.
-- `/games/matrix/play` is the game. One tile lights up and the player taps it. Each round lights the
-  same pattern plus one new tile, and the player taps the whole pattern back in order. The game is endless: it
-  ends at the first wrong tile, or when a round's time runs out. The score shown is the longest pattern tapped back.
-- `time_limit` is the time to tap back each round: the level's for rounds up to its `sequence_length`, then the last
-  level's. `max_errors` is not used, since one wrong tile ends the game.
-- The catalog's levels (game 1) are milestones for the saved stats only. Finishing the round whose length is a
-  level's `sequence_length` (3, 5 and 7) saves that level as passed, and failing before it saves it as failed, so
-  the levels' lengths must grow. One session and game play per game, like Quick Match. The database score is the
-  last milestone passed, so stats top out at level 3 even though the game keeps going.
+- `/games/matrix/play` is the game. It has 10 levels (game 1 in the catalog), and each level grows a new pattern:
+  round 1 lights one tile and the player taps it, round 2 lights the same tile plus one more, and so on up to
+  `sequence_length` tiles (6). Tapping back the 6-tile round passes the level, and the next level starts a new
+  pattern from one tile. `time_limit` is the time to tap back each round. Later levels show each tile for less
+  time (`flash_ms`, a Matrix-only setting) and give less time. The game flows straight from one level to the next
+  and ends after level 10, at the first wrong tile, or when time runs out. `max_errors` is not used.
+- Plays are saved like Quick Match: one session and game play per game, one level attempt per level played.
+  The score is the last level passed.
 
 ## Quick Match (processing speed)
 

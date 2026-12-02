@@ -1,23 +1,20 @@
 import { describe, expect, it } from '@jest/globals';
 import {
+  DEFAULT_FLASH_MS,
   GRID_CELLS,
-  PATTERN_LENGTH,
   TILE_COLORS,
-  levelForLength,
   makeAttempt,
   makeSequence,
   prepareLevels,
   readRules,
-  startRun,
   tap,
-  timeLimitFor,
 } from './logic.js';
 
 const level = (number, settings) => ({
   level_id: 100 + number,
   game_id: 1,
   level_number: number,
-  settings: { sequence_length: 3, time_limit: 10000, max_errors: 0, ...settings },
+  settings: { sequence_length: 6, time_limit: 12000, max_errors: 0, flash_ms: 700, ...settings },
 });
 const game = { game_id: 1, name: 'Matrix', domain_name: 'memory' };
 
@@ -30,100 +27,74 @@ describe('board', () => {
 
 describe('levels', () => {
   it('reads level settings', () => {
-    expect(readRules(level(1, { sequence_length: 5 }))).toEqual({
-      sequenceLength: 5,
-      timeLimit: 10000,
+    expect(readRules(level(1))).toEqual({
+      sequenceLength: 6,
+      timeLimit: 12000,
       maxErrors: 0,
+      flashMs: 700,
     });
   });
 
-  it('rejects a level without a sequence length', () => {
+  it('uses a default flash time when the level has none', () => {
+    expect(readRules(level(1, { flash_ms: undefined })).flashMs).toBe(DEFAULT_FLASH_MS);
+  });
+
+  it('rejects a level without a sequence length or with a bad flash time', () => {
     expect(() => readRules(level(1, { sequence_length: undefined }))).toThrow(/invalid/);
+    expect(() => readRules(level(1, { flash_ms: 0 }))).toThrow(/invalid/);
   });
 
-  it('sorts levels and checks they start at 1', () => {
-    const levels = prepareLevels({
-      ...game,
-      levels: [level(2, { sequence_length: 5 }), level(1)],
-    });
+  it('allows every level to have the same pattern length', () => {
+    const levels = prepareLevels({ ...game, levels: [level(2), level(1)] });
     expect(levels.map((l) => l.level_number)).toEqual([1, 2]);
+  });
+
+  it('checks levels start at 1 and belong to the memory game', () => {
     expect(() => prepareLevels({ ...game, levels: [level(2)] })).toThrow(/start at level 1/);
-  });
-
-  it('needs each level to have a longer pattern than the one before', () => {
-    expect(() => prepareLevels({ ...game, levels: [level(1), level(2)] })).toThrow(/longer/);
-  });
-
-  it('only accepts the memory game', () => {
     expect(() => prepareLevels({ ...game, name: 'Drift', levels: [level(1)] })).toThrow();
   });
 });
 
 describe('makeSequence', () => {
-  it('makes a repeatable pattern of board tiles', () => {
-    const sequence = makeSequence(7, 42);
-    expect(sequence).toHaveLength(7);
-    expect(makeSequence(7, 42)).toEqual(sequence);
+  it('makes a repeatable 6-tile pattern of board tiles', () => {
+    const sequence = makeSequence(6, 42);
+    expect(sequence).toHaveLength(6);
+    expect(makeSequence(6, 42)).toEqual(sequence);
     sequence.forEach((cell) => expect(cell >= 0 && cell < GRID_CELLS).toBe(true));
+  });
+
+  it('makes a different pattern for a different seed', () => {
+    expect(makeSequence(6, 1)).not.toEqual(makeSequence(6, 2));
   });
 
   it('never lights the same tile twice in a row', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const sequence = makeSequence(10, seed);
+      const sequence = makeSequence(6, seed);
       sequence.slice(1).forEach((cell, i) => expect(cell).not.toBe(sequence[i]));
     }
   });
 });
 
 describe('tap', () => {
-  const sequence = [4, 0, 8, 2, 6];
+  const sequence = [4, 0, 8, 2, 6, 1];
 
-  it('starts with a one-tile round', () => {
-    expect(startRun()).toEqual({ length: 1, step: 0 });
+  it('passes the level once the whole pattern is tapped back in order', () => {
+    let step = 0;
+    const outcomes = sequence.map((cell) => {
+      const result = tap(step, sequence, cell);
+      step = result.step;
+      return result.outcome;
+    });
+    expect(outcomes).toEqual(['correct', 'correct', 'correct', 'correct', 'correct', 'done']);
   });
 
-  it('adds one tile to the same pattern each round, with no last round', () => {
-    let run = startRun();
-    for (let length = 1; length <= sequence.length; length++) {
-      const outcomes = [];
-      for (let i = 0; i < length; i++) {
-        const result = tap(run, sequence, sequence[i]);
-        run = result.run;
-        outcomes.push(result.outcome);
-      }
-      expect(outcomes.at(-1)).toBe('round');
-      expect(outcomes.slice(0, -1).every((o) => o === 'correct')).toBe(true);
-      expect(run).toEqual({ length: length + 1, step: 0 });
-    }
+  it('taps back just the tiles shown so far in a growing round', () => {
+    expect(tap(0, sequence.slice(0, 1), 4)).toEqual({ step: 1, outcome: 'done' });
+    expect(tap(1, sequence.slice(0, 3), 0)).toEqual({ step: 2, outcome: 'correct' });
   });
 
   it('ends the game on a wrong tile', () => {
-    const run = { length: 3, step: 1 };
-    expect(tap(run, sequence, 7)).toEqual({ run, outcome: 'lost' });
-  });
-});
-
-describe('levels as milestones', () => {
-  const r = [
-    { sequenceLength: 3, timeLimit: 10000 },
-    { sequenceLength: 5, timeLimit: 10000 },
-    { sequenceLength: 7, timeLimit: 8000 },
-  ];
-
-  it('puts each round in the level whose length it reaches', () => {
-    expect([1, 3, 4, 5, 6, 7, 8, 40].map((n) => levelForLength(r, n))).toEqual([
-      0, 0, 1, 1, 2, 2, -1, -1,
-    ]);
-  });
-
-  it("uses the last level's time limit after the last level", () => {
-    expect(timeLimitFor(r, 2)).toBe(10000);
-    expect(timeLimitFor(r, 7)).toBe(8000);
-    expect(timeLimitFor(r, 30)).toBe(8000);
-  });
-
-  it('makes a pattern long enough to be endless', () => {
-    expect(makeSequence(PATTERN_LENGTH, 1)).toHaveLength(PATTERN_LENGTH);
+    expect(tap(2, sequence, 7)).toEqual({ step: 2, outcome: 'lost' });
   });
 });
 

@@ -23,7 +23,7 @@ INSERT INTO cognitive_domain (domain_id, name, description) VALUES
     (4, 'cognitive_flexibility', 'Switching between rules or tasks quickly and accurately.');
 
 INSERT INTO game (game_id, domain_id, name, instructions) VALUES
-    (1, 1, 'Matrix',          'Watch the tiles light up, then tap them back in the same order. Each round adds one tile to the pattern, until a wrong tile or running out of time.'),
+    (1, 1, 'Matrix',          'Watch the tiles light up, then tap them back in the same order. Each level grows a new pattern one tile per round, up to 6 tiles; later levels flash faster and give less time. A wrong tile or running out of time ends the game.'),
     (3, 3, 'Quick Match',     'Remember th-e first symbol. For each new symbol, press right for Same or left for Different compared with the immediately previous symbol. Complete every comparison within the per-symbol time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
     (4, 4, 'Drift',           'Follow the cars. If a red car is driving, tap the arrow for the way it is moving. If a blue car is drifting, with tire smoke and skid marks, tap the arrow for the way it is facing. Ignore the grey cars, they are only there to distract you.'),
     (5, 4, 'Flexibility',     'A color word appears in colored ink. A label tells you the rule: tap the INK color, or tap the WORD. The rule keeps changing, so read the label every time. Answer every word within the time limit and stay within the error allowance to pass. Wrong answers and timeouts each count as one error.'),
@@ -40,10 +40,12 @@ INSERT INTO setting_type (setting_type_id, name, unit, description) VALUES
     (9,  'conflict_ratio',      'ratio',  'Share of rounds where the two cues disagree (Drift: facing and movement; Flexibility: ink color and word).'),
     (10, 'distractor_count',    'cars',   'Grey cars that drive straight the opposite way to the cars to follow, as distractions; 0 for none.'),
     (11, 'light_count',         'lights', 'Traffic lights in the Signal Lights row, including the outlined one.'),
-    (12, 'decoy_ratio',         'ratio',  'Share of the other Signal Lights showing a different colour from the outlined light.');
+    (12, 'decoy_ratio',         'ratio',  'Share of the other Signal Lights showing a different colour from the outlined light.'),
+    (13, 'flash_ms',            'ms',     'Matrix: how long each tile stays lit while the pattern is shown.');
 
 INSERT INTO level (level_id, game_id, level_number) VALUES
-    (1, 1, 1), (2, 1, 2), (3, 1, 3),
+    (1, 1, 1), (2, 1, 2), (3, 1, 3), (4, 1, 4), (5, 1, 5),
+    (6, 1, 6), (47, 1, 7), (48, 1, 8), (49, 1, 9), (50, 1, 10),
     (7, 3, 1), (8, 3, 2),
     (9, 4, 1),  (10, 4, 2), (11, 4, 3), (12, 4, 4), (13, 4, 5),
     (14, 4, 6), (15, 4, 7), (16, 4, 8), (17, 4, 9), (18, 4, 10),
@@ -55,10 +57,18 @@ INSERT INTO level (level_id, game_id, level_number) VALUES
     (42, 6, 6), (43, 6, 7), (44, 6, 8), (45, 6, 9), (46, 6, 10);
 
 INSERT INTO level_setting (level_id, setting_type_id, setting_value) VALUES
-    -- Matrix: the pattern lengths where each level is passed (the game itself is endless)
-    (1, 1, 3),  (1, 2, 10000), (1, 4, 0),
-    (2, 1, 5),  (2, 2, 10000), (2, 4, 0),
-    (3, 1, 7),  (3, 2,  8000), (3, 4, 0),
+    -- Matrix: every level grows a new pattern one tile per round, up to 6 tiles. Later levels flash each tile
+    -- for less time (flash_ms) and give less time to tap each round back (time_limit); no wrong tiles allowed
+    (1 , 1, 6), (1 , 2, 12000), (1 , 4, 0), (1 , 13, 700),
+    (2 , 1, 6), (2 , 2, 11500), (2 , 4, 0), (2 , 13, 660),
+    (3 , 1, 6), (3 , 2, 11000), (3 , 4, 0), (3 , 13, 620),
+    (4 , 1, 6), (4 , 2, 10500), (4 , 4, 0), (4 , 13, 580),
+    (5 , 1, 6), (5 , 2, 10000), (5 , 4, 0), (5 , 13, 540),
+    (6 , 1, 6), (6 , 2,  9500), (6 , 4, 0), (6 , 13, 500),
+    (47, 1, 6), (47, 2,  9000), (47, 4, 0), (47, 13, 460),
+    (48, 1, 6), (48, 2,  8500), (48, 4, 0), (48, 13, 420),
+    (49, 1, 6), (49, 2,  8000), (49, 4, 0), (49, 13, 380),
+    (50, 1, 6), (50, 2,  7500), (50, 4, 0), (50, 13, 340),
     -- Quick Match: 12 comparisons per level; time_limit is per comparison (ms).
     -- Keep the original two levels' time and error settings.
     (7, 2, 2000), (7, 4, 2), (7, 5, 12),
@@ -203,8 +213,9 @@ INSERT INTO game_play (play_id, session_id, game_id, started_at, finished_at) VA
 -- Quick Match, Flexibility and Signal Lights: duration_ms is the total
 -- answering time over the level's 12 rounds, and error_count its wrong
 -- answers and timeouts.
--- Matrix: a level is a milestone (finishing the round of its sequence_length);
--- one wrong tile or timeout ends the game, so a failed level has 1 error.
+-- Matrix: a level grows a pattern from 1 to 6 tiles, tapping back each round;
+-- duration_ms is the tapping time over its rounds. One wrong tile or timeout
+-- ends the game, so a failed level has 1 error.
 -- Drift: a level is 5 rounds, error_count is lives lost, and a play ends when
 -- the 5th life is lost.
 INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, error_count) VALUES
@@ -226,10 +237,12 @@ INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, e
     (4, 19, '2026-11-01 12:11:55.000', FALSE, 6600, 2),
     -- play 5: Drift in progress, passed level 1 so far -> score 1
     (5, 9,  '2026-11-03 08:01:05.000', TRUE,  9400, 0),
-    -- play 6: Matrix, reaches length 5 but misses a tile at length 6 -> score 2
-    (6, 1,  '2026-11-01 09:13:05.000', TRUE,  6200,  0),
-    (6, 2,  '2026-11-01 09:13:20.000', TRUE,  14800, 0),
-    (6, 3,  '2026-11-01 09:13:50.000', FALSE, 9100,  1),
+    -- play 6: Matrix, passes levels 1-4, taps a wrong tile on level 5 -> score 4
+    (6, 1,  '2026-11-01 09:13:05.000', TRUE,  13100, 0),
+    (6, 2,  '2026-11-01 09:13:45.000', TRUE,  12400, 0),
+    (6, 3,  '2026-11-01 09:14:25.000', TRUE,  14200, 0),
+    (6, 4,  '2026-11-01 09:15:05.000', TRUE,  14900, 0),
+    (6, 5,  '2026-11-01 09:15:45.000', FALSE, 6300,  1),
     -- play 7: Signal Lights, passes levels 1-3, goes over the allowance on 4 -> score 3
     (7, 37, '2026-11-01 09:16:05.000', TRUE,  16800, 1),
     (7, 38, '2026-11-01 09:16:35.000', TRUE,  15100, 0),
@@ -238,14 +251,18 @@ INSERT INTO level_attempt (play_id, level_id, started_at, passed, duration_ms, e
     -- play 8: tired session, Flexibility, passes 1 and fails 2 -> score 1
     (8, 27, '2026-11-02 21:36:05.000', TRUE,  31200, 2),
     (8, 28, '2026-11-02 21:36:50.000', FALSE, 14500, 3),
-    -- play 9: Matrix, passes all three milestones -> score 3
-    (9, 1,  '2026-11-01 12:16:05.000', TRUE,  5400,  0),
-    (9, 2,  '2026-11-01 12:16:20.000', TRUE,  12100, 0),
-    (9, 3,  '2026-11-01 12:16:45.000', TRUE,  19800, 0);
+    -- play 9: Matrix, passes levels 1-6, runs out of time on level 7 -> score 6
+    (9, 1,  '2026-11-01 12:16:05.000', TRUE,  10800, 0),
+    (9, 2,  '2026-11-01 12:16:40.000', TRUE,  11500, 0),
+    (9, 3,  '2026-11-01 12:17:15.000', TRUE,  10900, 0),
+    (9, 4,  '2026-11-01 12:17:50.000', TRUE,  12300, 0),
+    (9, 5,  '2026-11-01 12:18:25.000', TRUE,  13100, 0),
+    (9, 6,  '2026-11-01 12:19:00.000', TRUE,  14800, 0),
+    (9, 47, '2026-11-01 12:19:35.000', FALSE, 15500, 1);
 
 -- Demo players' sessions (see the players section above).
 -- One row per session: its check-in and the score on each game (NULL = not
--- played): Quick Match, Drift, Matrix (0-3), Flexibility, Signal Lights and
+-- played): Quick Match, Drift, Matrix, Flexibility, Signal Lights and
 -- Lookalikes. Dropped at the end of this file.
 CREATE TEMPORARY TABLE demo_session (
     session_id      INT PRIMARY KEY,
@@ -265,50 +282,50 @@ CREATE TEMPORARY TABLE demo_session (
 
 INSERT INTO demo_session VALUES
     -- maya_chen: steady improvement on every game; the dips are short, stressed nights,
-    (20101, 201, '2026-09-05 19:00:00', 7.0, 1, 3, FALSE,  3,  2, 1,    2,  2,    4),
-    (20102, 201, '2026-09-12 10:00:00', 8.0, 0, 2, TRUE,   4,  3, 1,    3,  4, NULL),
-    (20103, 201, '2026-09-20 21:00:00', 5.0, 3, 5, FALSE,  2,  2, 1,    2,  2,    3),
-    (20104, 201, '2026-09-27 09:30:00', 7.5, 1, 2, TRUE,   5,  4, 2,    4,  4,    5),
-    (20105, 201, '2026-10-04 20:00:00', 6.5, 2, 3, FALSE,  5,  5, 2, NULL,  6,    5),
-    (20106, 201, '2026-10-12 08:00:00', 5.5, 2, 4, FALSE,  4,  4, 1,    4,  3, NULL),
-    (20107, 201, '2026-10-19 18:30:00', 8.5, 0, 1, TRUE,   7,  6, 2,    6,  6,    6),
-    (20108, 201, '2026-10-27 22:00:00', 5.5, 0, 4, FALSE,  4,  3, 2,    4,  4,    4),
-    (20109, 201, '2026-11-08 10:00:00', 7.0, 1, 2, TRUE,   7,  7, 3,    7,  8, NULL),
-    (20110, 201, '2026-11-20 09:00:00', 9.0, 1, 1, TRUE,   8,  8, 3,    8,  8,    7),
+    (20101, 201, '2026-09-05 19:00:00', 7.0, 1, 3, FALSE,  3,  2, 3,    2,  2,    4),
+    (20102, 201, '2026-09-12 10:00:00', 8.0, 0, 2, TRUE,   4,  3, 3,    3,  4, NULL),
+    (20103, 201, '2026-09-20 21:00:00', 5.0, 3, 5, FALSE,  2,  2, 3,    2,  2,    3),
+    (20104, 201, '2026-09-27 09:30:00', 7.5, 1, 2, TRUE,   5,  4, 6,    4,  4,    5),
+    (20105, 201, '2026-10-04 20:00:00', 6.5, 2, 3, FALSE,  5,  5, 6, NULL,  6,    5),
+    (20106, 201, '2026-10-12 08:00:00', 5.5, 2, 4, FALSE,  4,  4, 3,    4,  3, NULL),
+    (20107, 201, '2026-10-19 18:30:00', 8.5, 0, 1, TRUE,   7,  6, 6,    6,  6,    6),
+    (20108, 201, '2026-10-27 22:00:00', 5.5, 0, 4, FALSE,  4,  3, 6,    4,  4,    4),
+    (20109, 201, '2026-11-08 10:00:00', 7.0, 1, 2, TRUE,   7,  7, 9,    7,  8, NULL),
+    (20110, 201, '2026-11-20 09:00:00', 9.0, 1, 1, TRUE,   8,  8, 9,    8,  8,    7),
     -- leo_martins: high scores from the start,
-    (20201, 202, '2026-09-10 16:00:00', 8.0, 1, 2, TRUE,   7,  7, 2,    7,  8,    7),
-    (20202, 202, '2026-09-17 16:30:00', 7.5, 1, 2, TRUE,   8,  8, 3,    8,  8, NULL),
-    (20203, 202, '2026-09-29 23:00:00', 6.0, 2, 3, FALSE,  7,  7, 2,    7,  7,    7),
-    (20204, 202, '2026-10-09 15:00:00', 8.5, 0, 1, TRUE,   9,  9, 3,    8,  9,    8),
-    (20205, 202, '2026-10-23 17:00:00', 7.0, 1, 3, TRUE,   9,  8, 3,    9,  9, NULL),
-    (20206, 202, '2026-11-06 16:00:00', 8.0, 2, 2, TRUE,  10,  9, 3,    9,  9,    8),
-    (20207, 202, '2026-11-13 16:00:00', 7.5, 1, 2, TRUE,   9,  9, 3, NULL, 10,    9),
-    (20208, 202, '2026-11-19 22:30:00', 5.5, 3, 4, FALSE,  8,  7, 2,    7,  8, NULL),
-    (20209, 202, '2026-11-24 16:00:00', 8.0, 1, 1, TRUE,  10, 10, 3,   10, 10,    9),
-    (20210, 202, '2026-11-28 15:30:00', 8.5, 0, 2, TRUE,  10,  9, 3,    9, 10,    9),
+    (20201, 202, '2026-09-10 16:00:00', 8.0, 1, 2, TRUE,   7,  7, 6,    7,  8,    7),
+    (20202, 202, '2026-09-17 16:30:00', 7.5, 1, 2, TRUE,   8,  8, 9,    8,  8, NULL),
+    (20203, 202, '2026-09-29 23:00:00', 6.0, 2, 3, FALSE,  7,  7, 6,    7,  7,    7),
+    (20204, 202, '2026-10-09 15:00:00', 8.5, 0, 1, TRUE,   9,  9, 9,    8,  9,    8),
+    (20205, 202, '2026-10-23 17:00:00', 7.0, 1, 3, TRUE,   9,  8, 9,    9,  9, NULL),
+    (20206, 202, '2026-11-06 16:00:00', 8.0, 2, 2, TRUE,  10,  9, 9,    9,  9,    8),
+    (20207, 202, '2026-11-13 16:00:00', 7.5, 1, 2, TRUE,   9,  9, 9, NULL, 10,    9),
+    (20208, 202, '2026-11-19 22:30:00', 5.5, 3, 4, FALSE,  8,  7, 6,    7,  8, NULL),
+    (20209, 202, '2026-11-24 16:00:00', 8.0, 1, 1, TRUE,  10, 10, 9,   10, 10,    9),
+    (20210, 202, '2026-11-28 15:30:00', 8.5, 0, 2, TRUE,  10,  9, 9,    9, 10,    9),
     -- omar_haddad: slow on Quick Match and weak on Lookalikes (memory for detail fades with
     -- age), but strong on Drift and Flexibility,
-    (20301, 203, '2026-09-03 08:00:00', 7.5, 1, 1, TRUE,   3,  6, 1,    5,  4,    2),
-    (20302, 203, '2026-09-10 08:15:00', 8.0, 1, 1, TRUE,   3,  7, 2,    5,  4, NULL),
-    (20303, 203, '2026-09-17 08:00:00', 7.0, 0, 2, TRUE,   4,  7, 1,    6,  5,    3),
-    (20304, 203, '2026-09-24 08:30:00', 6.5, 1, 2, FALSE,  3,  6, 1,    5,  4, NULL),
-    (20305, 203, '2026-10-01 08:00:00', 8.0, 1, 1, TRUE,   4,  8, 2,    6,  5,    3),
-    (20306, 203, '2026-10-15 08:00:00', 7.5, 1, 1, TRUE,   5,  8, 2,    6,  5, NULL),
-    (20307, 203, '2026-10-29 08:15:00', 8.5, 0, 1, TRUE,   4,  9, 2,    7,  6,    4),
-    (20308, 203, '2026-11-12 08:00:00', 8.0, 1, 2, TRUE,   5,  8, 2,    6,  5,    3),
-    (20309, 203, '2026-11-19 08:00:00', 7.5, 1, 1, TRUE,   4,  9, 2,    7,  6, NULL),
-    (20310, 203, '2026-11-26 08:15:00', 8.0, 1, 2, TRUE,   5,  9, 2,    7,  6,    4),
+    (20301, 203, '2026-09-03 08:00:00', 7.5, 1, 1, TRUE,   3,  6, 3,    5,  4,    2),
+    (20302, 203, '2026-09-10 08:15:00', 8.0, 1, 1, TRUE,   3,  7, 6,    5,  4, NULL),
+    (20303, 203, '2026-09-17 08:00:00', 7.0, 0, 2, TRUE,   4,  7, 3,    6,  5,    3),
+    (20304, 203, '2026-09-24 08:30:00', 6.5, 1, 2, FALSE,  3,  6, 3,    5,  4, NULL),
+    (20305, 203, '2026-10-01 08:00:00', 8.0, 1, 1, TRUE,   4,  8, 6,    6,  5,    3),
+    (20306, 203, '2026-10-15 08:00:00', 7.5, 1, 1, TRUE,   5,  8, 6,    6,  5, NULL),
+    (20307, 203, '2026-10-29 08:15:00', 8.5, 0, 1, TRUE,   4,  9, 6,    7,  6,    4),
+    (20308, 203, '2026-11-12 08:00:00', 8.0, 1, 2, TRUE,   5,  8, 6,    6,  5,    3),
+    (20309, 203, '2026-11-19 08:00:00', 7.5, 1, 1, TRUE,   4,  9, 6,    7,  6, NULL),
+    (20310, 203, '2026-11-26 08:15:00', 8.0, 1, 2, TRUE,   5,  9, 6,    7,  6,    4),
     -- priya_nair: short nights; compare the ones with and without caffeine,
-    (20401, 204, '2026-09-08 06:30:00', 5.0, 2, 4, FALSE,  5,  5, 2,    5,  4,    5),
-    (20402, 204, '2026-09-15 06:30:00', 5.5, 0, 4, FALSE,  3,  3, 1,    3,  3,    3),
-    (20403, 204, '2026-09-22 07:00:00', 7.5, 1, 2, TRUE,   6,  6, 2,    6,  6, NULL),
-    (20404, 204, '2026-09-30 06:15:00', 4.5, 3, 5, FALSE,  4,  4, 1,    4,  4,    4),
-    (20405, 204, '2026-10-07 06:30:00', 5.5, 2, 3, FALSE,  5,  6, 2,    5,  6, NULL),
-    (20406, 204, '2026-10-21 06:45:00', 5.0, 0, 4, FALSE,  3,  2, 1,    3,  3,    3),
-    (20407, 204, '2026-11-04 07:00:00', 8.0, 1, 2, TRUE,   7,  7, 3,    7,  7,    6),
-    (20408, 204, '2026-11-18 06:30:00', 5.5, 1, 3, FALSE,  5,  5, 2,    5,  5, NULL),
-    (20409, 204, '2026-11-23 06:30:00', 5.0, 2, 4, FALSE,  5,  5, 2,    6,  6,    5),
-    (20410, 204, '2026-11-29 07:00:00', 4.5, 0, 5, FALSE,  2,  3, 1,    2,  2,    2);
+    (20401, 204, '2026-09-08 06:30:00', 5.0, 2, 4, FALSE,  5,  5, 6,    5,  4,    5),
+    (20402, 204, '2026-09-15 06:30:00', 5.5, 0, 4, FALSE,  3,  3, 3,    3,  3,    3),
+    (20403, 204, '2026-09-22 07:00:00', 7.5, 1, 2, TRUE,   6,  6, 6,    6,  6, NULL),
+    (20404, 204, '2026-09-30 06:15:00', 4.5, 3, 5, FALSE,  4,  4, 3,    4,  4,    4),
+    (20405, 204, '2026-10-07 06:30:00', 5.5, 2, 3, FALSE,  5,  6, 6,    5,  6, NULL),
+    (20406, 204, '2026-10-21 06:45:00', 5.0, 0, 4, FALSE,  3,  2, 3,    3,  3,    3),
+    (20407, 204, '2026-11-04 07:00:00', 8.0, 1, 2, TRUE,   7,  7, 9,    7,  7,    6),
+    (20408, 204, '2026-11-18 06:30:00', 5.5, 1, 3, FALSE,  5,  5, 6,    5,  5, NULL),
+    (20409, 204, '2026-11-23 06:30:00', 5.0, 2, 4, FALSE,  5,  5, 6,    6,  6,    5),
+    (20410, 204, '2026-11-29 07:00:00', 4.5, 0, 5, FALSE,  2,  3, 3,    2,  2,    2);
 
 INSERT INTO session (session_id, player_id, started_at, ended_at)
 SELECT session_id, player_id, started_at, started_at + INTERVAL 35 MINUTE
@@ -444,9 +461,9 @@ WHERE se.session_id BETWEEN 10000 AND 19999
 -- passed level stays within max_errors; a failed one goes over it, which ends
 -- the level early.
 --
--- Matrix (1): levels are milestones at pattern lengths 3, 5 and 7. A passed
--- level has no errors; the failed one has the single wrong tile or timeout
--- that ended the game.
+-- Matrix (1): a level grows a pattern from 1 to sequence_length tiles, and
+-- each round is tapped back within time_limit. A passed level has no errors;
+-- the failed one has the single wrong tile or timeout that ended the game.
 --
 -- Drift (game 4) plays differently: a level is 5 rounds, time_limit is per
 -- round, and there is no max_errors, only 5 lives for the whole play.
@@ -527,9 +544,9 @@ SELECT de.play_id,
        de.started_at + INTERVAL (de.level_number * 30) SECOND,
        de.passed,
        CASE
-           -- Matrix: tapping back the rounds up to the milestone, or the round that went wrong
+           -- Matrix: tapping back every round of the level, or the rounds before the wrong tile
            WHEN de.game_id = 1
-               THEN ROUND(IF(de.passed, de.sequence_length, 1 + MOD(de.play_id, 3))
+               THEN ROUND(IF(de.passed, 1.5, (1 + MOD(de.play_id, 3)) / 4)
                           * de.time_limit
                           * LEAST(0.9, 0.35 + 0.4 * (1 - de.skill) + MOD(de.play_id * 7 + de.level_number * 13, 20) / 200))
            WHEN de.game_id = 4
