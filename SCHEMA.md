@@ -22,6 +22,8 @@ erDiagram
         varchar username UK
         date birthday
         enum gender "nullable"
+        enum occupation "nullable"
+        enum education_level "nullable, lowest to highest"
         datetime created_at
         datetime updated_at "auto-updates"
     }
